@@ -91,7 +91,7 @@ magpie plugin options magpie-ujn-web '{"requestTimeoutMs":570000}'
 
 An unknown key makes the plugin throw at startup.
 
-In addition, the UJN Web account page in Magpie has a boolean switch `allowTools` (on by default); when it is off the plugin does not send tool definitions to the campus models.
+In addition, the UJN Web provider page in Magpie has a boolean switch `allow-tools` (on by default, under Plugin options below the models); when it is off, the plugin rejects requests that carry tools. From a terminal: `magpie plugin options magpie-ujn-web '{"allow-tools": true}'`.
 
 ## Account card
 

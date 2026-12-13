@@ -105,7 +105,7 @@
 
 ## D9 · 选项面：布尔开关 + 插件 JSON 选项
 
-**Decision**: `auth.options = [{ key: 'allowTools', label, description, default: true }]`（宿主只接受布尔开关，`input.magpie.option(provider, key)`）；高级项走 `plugins.json` 的 `options`（插件函数第二参），由 `lib/settings.mjs` 白名单校验、遇到未知键直接抛错：`webvpnOrigin`、`entryURL`、`requestTimeoutMs`（默认 570000）、`contextLimit`（默认 262144，缺失 `max_model_len` 时用）、`outputLimit`（默认 8192）、`modelCacheMs`（默认 600000）。`magpie.maxConcurrency = 2`。
+**Decision**: `auth.options = [{ key: 'allow-tools', label, description, default: true }]`（宿主只接受布尔开关，`input.magpie.option(provider, key)`）；高级项走 `plugins.json` 的 `options`（插件函数第二参），由 `lib/settings.mjs` 白名单校验、遇到未知键直接抛错：`webvpnOrigin`、`entryURL`、`requestTimeoutMs`（默认 570000）、`contextLimit`（默认 262144，缺失 `max_model_len` 时用）、`outputLimit`（默认 8192）、`modelCacheMs`（默认 600000）。`magpie.maxConcurrency = 2`。
 
 **Rationale**: 与 magpie-gemini-web 的 `settings()` 严格校验一致（`lib/backend.mjs:27-40`）；宿主 `auth.options` 上限 16 个且值为布尔，数值型只能走插件选项。并发 2 与 gemini-web 一致（工具调用会产生并行请求），但不给校园服务太大压力。
 

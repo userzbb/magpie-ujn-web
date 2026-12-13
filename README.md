@@ -91,7 +91,7 @@ magpie plugin options magpie-ujn-web '{"requestTimeoutMs":570000}'
 
 未知键会在启动时直接报错。
 
-此外，Magpie 的 UJN Web 账号页里还有一个布尔开关 `allowTools`（默认开启）；关闭后插件不会把工具定义发给校园模型。
+此外，Magpie 的 UJN Web 供应商页面里还有一个布尔开关 `allow-tools`（默认开启，显示在模型列表下方的「插件选项」里）；关闭后，带工具的请求会被插件直接拒绝。命令行：`magpie plugin options magpie-ujn-web '{"allow-tools": true}'`。
 
 ## 账号卡片
 

@@ -296,11 +296,23 @@ describe('4. loader', () => {
     assert.ok(readSession(path.join(directory, 'ujn-web'), result.key).lastUsedAt >= before);
   });
 
-  it('honours the allowTools switch', async () => {
+  it('declares the tool switch under a key Magpie keeps', async () => {
+    const { plugin } = await makePlugin(
+      (record, res) => sendJson(res, 200, MODELS_PAYLOAD),
+      {},
+      { magpie: { option: () => undefined } },
+    );
+    const [option] = plugin.auth.options;
+    assert.match(option.key, /^[a-z0-9_-]{1,40}$/, 'Magpie drops a switch whose key is not lower case');
+    assert.ok(option.label, 'Magpie drops a switch without a label');
+    assert.equal(option.default, true);
+  });
+
+  it('honours the allow-tools switch', async () => {
     const { plugin, server } = await makePlugin(
       (record, res) => sendJson(res, 200, MODELS_PAYLOAD),
       {},
-      { magpie: { option: (_provider, key) => (key === 'allowTools' ? false : undefined) } },
+      { magpie: { option: (_provider, key) => (key === 'allow-tools' ? false : undefined) } },
     );
     const result = await signIn(plugin, fields(server.url));
     const loaded = await plugin.auth.loader(async () => ({ type: 'api', key: result.key, metadata: result.metadata }));

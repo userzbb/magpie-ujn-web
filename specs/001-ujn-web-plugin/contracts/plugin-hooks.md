@@ -29,7 +29,7 @@ auth: {
   provider: 'ujn-web',
   icon: PLUGIN_ICON,              // 与 package.json magpie.icon 相同的 data:image/svg+xml;base64 URI（≤1 MB）
   maxConcurrency: 2,
-  options: [ { key: 'allowTools', label, description, default: true, labels, descriptions } ],
+  options: [ { key: 'allow-tools', label, description, default: true, labels, descriptions } ],   // key 必须是 [a-z0-9_-]{1,40}，否则宿主会丢弃这个开关
   methods: [ /* §2.1 */ ],
   async loader(getAuth, provider) { /* §2.2 */ },
   async usage(getAuth, provider, options) { /* §2.3 */ },

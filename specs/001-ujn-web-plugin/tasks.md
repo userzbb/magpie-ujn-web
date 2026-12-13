@@ -120,7 +120,7 @@ description: "Task list for the UJN Web Magpie plugin"
 
 - [x] T032 [US3] 实现 `lib/models.mjs`：`listModels(session, {signal, refresh})` + `mapModel` + 内存缓存（`modelCacheMs`），构造宿主模型条目（字段与兜底规则见 data-model.md `CampusModel.id`、`CampusModel.name`、`CampusModel.context`、`CampusModel.output`、`CampusModel.toolcall`、`CampusModel.reasoning`、`CampusModel.attachment`、`CampusModel.inputModalities`、`CampusModel.outputModalities`、`CampusModel.cost`、`CampusModel.status`；契约见 contracts/plugin-hooks.md §3）
 - [x] T033 [US3] 在 `lib/upstream.mjs` 实现非文本内容部件的本地拒绝（上游 `input_modalities` 只有 `text`；契约见 contracts/upstream.md §4）
-- [x] T034 [US3] 在 `index.mjs` 实现 `provider.models` hook（未登录返回 `provider.models`、成功返回映射表、失效抛 `signIn:'expired'`、其他失败回退）与 `auth.options` 的 `allowTools` 开关（`tools`/`functions` 被关闭时返回 400）（契约见 contracts/plugin-hooks.md §2、§3）
+- [x] T034 [US3] 在 `index.mjs` 实现 `provider.models` hook（未登录返回 `provider.models`、成功返回映射表、失效抛 `signIn:'expired'`、其他失败回退）与 `auth.options` 的 `allow-tools` 开关（`tools`/`functions` 被关闭时返回 400）（契约见 contracts/plugin-hooks.md §2、§3）
 
 **Checkpoint**: US1–US3 均可独立验证
 

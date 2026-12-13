@@ -9,6 +9,8 @@ import { CATEGORY, expiredError } from './lib/errors.mjs';
 
 const NPM = '@ai-sdk/openai-compatible';
 const MAX_CONCURRENCY = 2;
+/** Lower case only: Magpie drops a switch whose key is not [a-z0-9_-]{1,40}. */
+const OPTION_ALLOW_TOOLS = 'allow-tools';
 
 
 /** The three fields of the step-by-step sign-in: one per thing the user copies. */
@@ -154,7 +156,7 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
   setHostLocale(directory);
 
   const allowTools = () => {
-    const value = input?.magpie?.option?.(PROVIDER_ID, 'allowTools');
+    const value = input?.magpie?.option?.(PROVIDER_ID, OPTION_ALLOW_TOOLS);
     return value === undefined ? true : value === true;
   };
 
@@ -214,7 +216,7 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
       maxConcurrency: MAX_CONCURRENCY,
       options: [
         {
-          key: 'allowTools',
+          key: OPTION_ALLOW_TOOLS,
           ...labelFields('Allow tool calling', '允许工具调用'),
           description: t(
             'Send the client tools to the campus model. Turn off to reject tool requests with an error.',

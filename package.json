@@ -1,6 +1,6 @@
 {
   "name": "magpie-ujn-web",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Ji'nan University campus models (ChatUJN) for Magpie, signed in by hand with your own Chrome",
   "type": "module",
   "main": "./index.mjs",
