@@ -1,5 +1,5 @@
 import { PROVIDER_ID, PROVIDER_NAME, pluginIcon, resolveDataDir, settings } from './lib/settings.mjs';
-import { labelFields, setHostLocale, t } from './lib/i18n.mjs';
+import { labelFields, messageFields, setHostLocale, t } from './lib/i18n.mjs';
 import {
   REQUIRED_COOKIE,
   TOKEN_COOKIE,
@@ -30,16 +30,16 @@ function instructions(entryURL, origin) {
       '2. 按 F12（macOS 按 ⌥⌘I）打开开发者工具，切到 Network（网络）面板，筛选 Fetch/XHR，然后刷新页面；列表里没有 /api/ 请求时，先在页面里发一条消息。',
     ),
     t(
-      `3. Click a request whose URL starts with ${origin}/https/…/api/ — …/api/models and …/api/chat/completions carry the token, other /api/ requests may not — then open Headers → Request Headers.`,
-      `3. 点一条 URL 以 ${origin}/https/…/api/ 开头的请求——…/api/models、…/api/chat/completions 的 Cookie 里带 token，其他 /api/ 请求可能没有——再打开 Headers（标头）→ Request Headers（请求标头）。`,
+      `3. Click a request whose URL starts with ${origin}/https/…/api/ (for example …/api/models or …/api/chat/completions), then open Headers → Request Headers.`,
+      `3. 点一条 URL 以 ${origin}/https/…/api/ 开头的请求（例如 …/api/models 或 …/api/chat/completions），再打开 Headers（标头）→ Request Headers（请求标头）。`,
     ),
     t(
-      `4. Put two things into the box below, on one line: this request's URL (Request URL at the top of Headers, or right-click the request → Copy → Copy URL), then a space, then everything after "Cookie: " in Request Headers — the whole value, not one cookie of it and not the Set-Cookie response header.`,
-      `4. 把两样写进下面的输入框，合成一行：先是这条请求的 URL（Headers 最上方的 Request URL，或右键该请求 → Copy → Copy URL），敲一个空格，再是 Request Headers 里 Cookie: 这一行冒号后面的整段值（不是其中某一个 Cookie，也不是响应头里的 Set-Cookie）。`,
+      `4. From that one request copy these into the box below, on one line, a single space between them: its URL (Request URL at the top of Headers, or right-click the request → Copy → Copy URL); everything after "Cookie: " in Request Headers — the whole value, not one cookie of it and not the Set-Cookie response header; and the Authorization: Bearer … line when the request has one.`,
+      `4. 从这一条请求里复制下面几样，写进输入框，合成一行，中间各敲一个空格：它的 URL（Headers 最上方的 Request URL，或右键该请求 → Copy → Copy URL）；Request Headers 里 Cookie: 这一行冒号后面的整段值（不是其中某一个 Cookie，也不是响应头里的 Set-Cookie）；以及这条请求有 Authorization: Bearer … 那一行时，把那一行也粘上。`,
     ),
     t(
-      `5. That Cookie value must contain both ${REQUIRED_COOKIE}= and ${TOKEN_COOKIE}= (a long token starting with eyJ); if one is missing, the plugin says which. If it has no ${TOKEN_COOKIE}=, copy the token's value from DevTools › Application › Cookies and paste {"url":"<the URL>","cookie":"<the Cookie value>","token":"<the token>"} — or paste the token's value alone after the Cookie.`,
-      `5. Cookie 的值必须同时包含 ${REQUIRED_COOKIE}= 和 ${TOKEN_COOKIE}=（一串以 eyJ 开头的长令牌）；缺哪个，插件会告诉你。如果里面没有 ${TOKEN_COOKIE}=，在 DevTools › Application › Cookies 里复制 token 的值，改粘 {"url":"<URL>","cookie":"<Cookie 的值>","token":"<token 的值>"}——也可以把 token 的值单独粘在 Cookie 后面。`,
+      `5. The Cookie value must contain ${REQUIRED_COOKIE}= (the campus session). The sign-in token is a long string starting with eyJ, sent either as ${TOKEN_COOKIE}= in the Cookie or as the request header Authorization: Bearer …; one of the two is enough, and the plugin says when neither is there. When it is not in the Cookie, paste that Authorization line too, or just the string after Bearer, or {"url":"<the URL>","cookie":"<the Cookie value>","token":"<the token>"}.`,
+      `5. Cookie 的值必须包含 ${REQUIRED_COOKIE}=（校园接入会话）。登录令牌是一串以 eyJ 开头的长串，要么是 Cookie 里的 ${TOKEN_COOKIE}=，要么是请求头 Authorization: Bearer …，两处有一处即可；两处都没有时插件会告诉你。令牌不在 Cookie 里时，把那一行 Authorization 也粘上，或只粘 Bearer 后面那串，或改粘 {"url":"<URL>","cookie":"<Cookie 的值>","token":"<令牌>"}。`,
     ),
     t(
       'Copy it from a request of the campus page only, not from another site, and do not sign out on the campus page afterwards: signing out invalidates this sign-in. It stays on this computer and is used only against the campus endpoint. You have 10 minutes.',
@@ -47,6 +47,46 @@ function instructions(entryURL, origin) {
     ),
   ];
   return lines.join('\n');
+}
+
+/** The three fields of the step-by-step sign-in: one per thing the user copies. */
+function signInPrompts(opts) {
+  return [
+    {
+      type: 'text',
+      key: 'requestUrl',
+      ...messageFields(
+        `1. In your own Chrome open ${opts.entryURL}, sign in, open the ChatUJN app, press F12 (⌥⌘I on macOS) → Network → Fetch/XHR → reload, click a request whose URL contains /api/ (…/api/models or …/api/chat/completions) and paste its Request URL here.`,
+        `1. 在自己的 Chrome 打开 ${opts.entryURL} 登录并进入 ChatUJN 应用，按 F12（macOS 按 ⌥⌘I）→ Network → Fetch/XHR → 刷新，点一条 URL 含 /api/ 的请求（…/api/models 或 …/api/chat/completions），把它的 Request URL 粘到这里。`,
+      ),
+      placeholder: `${opts.webvpnOrigin}/https/…/api/models?vpn-…`,
+      validate: (value) => {
+        const text = String(value ?? '').trim();
+        if (!text) return t('Paste the Request URL of that request.', '请粘贴那条请求的 Request URL。');
+        const parsed = parsePaste(text, { origin: opts.webvpnOrigin });
+        return parsed.failure === 'url' ? pasteError(parsed) : undefined;
+      },
+    },
+    {
+      type: 'password',
+      key: 'cookie',
+      ...messageFields(
+        '2. From that same request: Headers → Request Headers → everything after "Cookie: " — the whole value, not one cookie of it and not the Set-Cookie response header.',
+        '2. 同一条请求：Headers → Request Headers → Cookie: 冒号后面的整段值——不是其中某一个 Cookie，也不是响应头里的 Set-Cookie。',
+      ),
+      validate: (value) =>
+        String(value ?? '').trim() === '' ? t('Paste the Cookie value.', '请粘贴 Cookie 的值。') : undefined,
+    },
+    {
+      type: 'password',
+      key: 'token',
+      optional: true,
+      ...messageFields(
+        '3. From that same request: the string after "Authorization: Bearer" (a long value starting with eyJ). Leave blank when the Cookie already has token=.',
+        '3. 同一条请求：Authorization: Bearer 后面的那串（以 eyJ 开头的长串）。Cookie 里已有 token= 时留空。',
+      ),
+    },
+  ];
 }
 
 function pasteError(parsed) {
@@ -167,6 +207,39 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
     return readSession(dataDir, auth.key);
   };
 
+  /** One sign-in from what the user gave: parse, check against the campus, store. */
+  const signIn = async (text, signal) => {
+    const parsed = parsePaste(text, { origin: opts.webvpnOrigin });
+    if (!parsed.ok) return { type: 'failed', error: pasteError(parsed) };
+    if (signal?.aborted) return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
+
+    const { cookie, token, baseURL, hostQuery } = parsed;
+    const session = buildSession({ cookie, token, identity: identityFromToken(token), baseURL, hostQuery });
+
+    let verified;
+    try {
+      verified = await verifySession(session, { signal });
+    } catch {
+      return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
+    }
+    if (!verified.ok) return { type: 'failed', error: verifyError(verified) };
+    if (signal?.aborted) return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
+
+    try {
+      writeSession(dataDir, session);
+    } catch {
+      return {
+        type: 'failed',
+        error: t('Could not store the sign-in on this computer.', '无法在本机保存登录状态。'),
+      };
+    }
+    return {
+      type: 'success',
+      key: session.id,
+      metadata: { baseURL: session.baseURL, email: session.identity, hostQuery: session.hostQuery },
+    };
+  };
+
   return {
     async config(cfg) {
       cfg.provider ??= {};
@@ -194,7 +267,24 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
       methods: [
         {
           type: 'oauth',
-          ...labelFields('Sign in with your campus account in Chrome', '用 Chrome 登录校园账号'),
+          ...labelFields('Sign in step by step: URL, Cookie, token', '分步填写：URL、Cookie、令牌'),
+          prompts: signInPrompts(opts),
+          async authorize(inputs = {}) {
+            return {
+              url: '',
+              instructions: '',
+              method: 'auto',
+              opened: false,
+              async callback(_code, { signal } = {}) {
+                const given = [inputs.requestUrl, inputs.cookie, inputs.token].filter(Boolean).join(' ');
+                return signIn(given, signal);
+              },
+            };
+          },
+        },
+        {
+          type: 'oauth',
+          ...labelFields('Sign in with one pasted line (opens the campus page)', '粘贴一行登录（自动打开校园页面）'),
           async authorize() {
             return {
               url: opts.openBrowser ? opts.entryURL : '',
@@ -202,35 +292,7 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
               method: 'code',
               opened: false,
               async callback(code, { signal } = {}) {
-                const parsed = parsePaste(code, { origin: opts.webvpnOrigin });
-                if (!parsed.ok) return { type: 'failed', error: pasteError(parsed) };
-                if (signal?.aborted) return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
-
-                const { cookie, token, baseURL, hostQuery } = parsed;
-                const session = buildSession({ cookie, token, identity: identityFromToken(token), baseURL, hostQuery });
-
-                let verified;
-                try {
-                  verified = await verifySession(session, { signal });
-                } catch {
-                  return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
-                }
-                if (!verified.ok) return { type: 'failed', error: verifyError(verified) };
-                if (signal?.aborted) return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
-
-                try {
-                  writeSession(dataDir, session);
-                } catch {
-                  return {
-                    type: 'failed',
-                    error: t('Could not store the sign-in on this computer.', '无法在本机保存登录状态。'),
-                  };
-                }
-                return {
-                  type: 'success',
-                  key: session.id,
-                  metadata: { baseURL: session.baseURL, email: session.identity, hostQuery: session.hostQuery },
-                };
+                return signIn(code, signal);
               },
             };
           },

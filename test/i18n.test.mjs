@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
-import { labelFields, resolveLocale, t, withLocale } from '../lib/i18n.mjs';
+import { labelFields, messageFields, resolveLocale, t, withLocale } from '../lib/i18n.mjs';
 
 const dirs = [];
 function tempDir(settings) {
@@ -41,5 +41,6 @@ describe('1. language', () => {
 describe('2. labels', () => {
   it('default to Chinese and offer both languages to the host', () => {
     assert.deepEqual(labelFields('Sign in', '登录'), { label: '登录', labels: { en: 'Sign in', zh: '登录' } });
+    assert.deepEqual(messageFields('Paste', '粘贴'), { message: '粘贴', messages: { en: 'Paste', zh: '粘贴' } });
   });
 });

@@ -34,10 +34,12 @@ magpie plugin add magpie-ujn-web                    # npm 发布后
 
 ## 3. 登录（用户视角，逐步）
 
-1. Magpie → Providers → UJN Web → 选 "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome"。
-2. 浏览器自动打开 `https://webvpn.ujn.edu.cn/`；按平时方式完成校园统一身份认证（含验证码/二次验证），然后从门户打开 ChatUJN 应用页面。
-3. 在该页面按 F12 → **Network** → 筛选 **Fetch/XHR** → 刷新或随便发一条消息 → 点一条发往 `.../api/models` 或 `.../api/chat/completions` 的请求（其他 `/api/` 请求的 Cookie 里可能没有 `token`）→ 复制两样：**Request URL**（或右键 → Copy → Copy URL）与 **Headers → Request Headers → Cookie** 的整段值。
-4. 粘成一行：`<URL> <空格> <Cookie 的值>`（或 `{"url":"…","cookie":"…"}`；Cookie 里没有 `token=` 时在 DevTools › Application › Cookies 里取 token，用 `{"url":"…","cookie":"…","token":"…"}`）→ 完成（整次登录限时 10 分钟）。
+准备（两种方式共用）：浏览器打开 `https://webvpn.ujn.edu.cn/` 完成统一身份认证 → 从门户打开 ChatUJN 应用 → F12 → **Network** → 筛选 **Fetch/XHR** → 刷新 → 点一条发往 `.../api/...` 的请求 → **Headers → Request Headers**。
+
+- **方式一（分步填写，推荐）**：Providers → UJN Web → 选「分步填写：URL、Cookie、令牌」，三个框分别粘 **Request URL**、**Cookie** 冒号后的整段值、**`Authorization: Bearer` 后面的令牌**（Cookie 里有 `token=` 可留空），顺序随意。
+- **方式二（粘贴一行）**：选「粘贴一行登录（自动打开校园页面）」，粘 `<URL> <空格> <Cookie 的值> <空格> <Authorization: Bearer …>`，或 `{"url":"…","cookie":"…","token":"…"}`。
+
+整次登录限时 10 分钟。
 
 **预期**：账号卡片出现，显示身份标识，状态正常；模型选择器里出现校园当前模型。
 

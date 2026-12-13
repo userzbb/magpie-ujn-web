@@ -49,10 +49,17 @@ const sessionsPath = (directory) => path.join(directory, 'ujn-web', 'sessions');
 const paste = (origin, cookie = makeCookie({ token: makeToken('student-1') })) =>
   `${origin}/api/models?${HOST_QUERY} ${cookie}`;
 
+const stepMethod = (plugin) => plugin.auth.methods[0];
+const pasteMethod = (plugin) => plugin.auth.methods[1];
+
 async function signIn(plugin, code, signal) {
-  const method = plugin.auth.methods[0];
-  const authorized = await method.authorize();
+  const authorized = await pasteMethod(plugin).authorize();
   return authorized.callback(code, signal ? { signal } : {});
+}
+
+async function signInWithFields(plugin, inputs) {
+  const authorized = await stepMethod(plugin).authorize(inputs);
+  return authorized.callback();
 }
 
 describe('1. plugin options and provider declaration', () => {
@@ -87,14 +94,68 @@ describe('1. plugin options and provider declaration', () => {
   });
 });
 
-describe('2. sign-in method shape', () => {
-  it('is a paste-code oauth method that opens the WebVPN portal', async () => {
+describe('2. sign-in methods', () => {
+  it('offers a step-by-step sign-in and a one-line paste', async () => {
     const { plugin } = await makePlugin();
-    const [method] = plugin.auth.methods;
-    assert.equal(plugin.auth.methods.length, 1);
-    assert.equal(method.type, 'oauth');
-    assert.equal(typeof method.label, 'string');
-    assert.equal(typeof method.labels.zh, 'string');
+    assert.equal(plugin.auth.methods.length, 2);
+    for (const method of plugin.auth.methods) {
+      assert.equal(method.type, 'oauth');
+      assert.equal(typeof method.label, 'string');
+      assert.equal(typeof method.labels.zh, 'string');
+    }
+    assert.deepEqual(emptyStaticSelects(plugin.auth.methods), []);
+  });
+
+  it('asks for the URL, the Cookie and the token in three fields of their own', async () => {
+    const { plugin } = await makePlugin();
+    const method = stepMethod(plugin);
+    assert.equal(magpiePassesInputs(method), true);
+    assert.deepEqual(
+      method.prompts.map((prompt) => [prompt.key, prompt.type]),
+      [
+        ['requestUrl', 'text'],
+        ['cookie', 'password'],
+        ['token', 'password'],
+      ],
+    );
+    assert.equal(method.prompts[2].optional, true);
+    for (const prompt of method.prompts) {
+      assert.equal(typeof prompt.message, 'string');
+      assert.equal(typeof prompt.messages.zh, 'string');
+    }
+    assert.equal(passwordPrompts(method).length, 2, 'the Cookie and the token are secret fields');
+    assert.equal(resolvePrompts(method, {}).length, 3);
+    assert.deepEqual(plainAnswers(method, {}), {});
+
+    const authorized = await method.authorize({});
+    assert.equal(authorized.url, '');
+    assert.equal(authorized.instructions, '');
+    assert.equal(authorized.method, 'auto');
+    assert.equal(typeof authorized.callback, 'function');
+  });
+
+  it('checks each field before the sign-in starts', async () => {
+    const { plugin, origin } = await makePlugin();
+    const [url, cookie, token] = stepMethod(plugin).prompts;
+    const urlOf = `${origin}/api/models?${HOST_QUERY}`;
+
+    assert.equal(url.validate(urlOf), undefined);
+    assert.equal(url.validate(` ${urlOf} `), undefined);
+    assert.match(url.validate(''), /Request URL/);
+    assert.match(url.validate('https://evil.example.com/api/models?m'), /WebVPN/);
+    assert.match(url.validate(`${origin}/https/abc/`), /\/api\//);
+    assert.match(url.validate(`${origin}/api/models`), /gateway marker|网关标记/);
+
+    assert.equal(cookie.validate(makeCookie()), undefined);
+    assert.match(cookie.validate('  '), /Cookie/);
+    assert.equal(token.validate, undefined);
+  });
+
+  it('keeps the one-line paste method, which opens the WebVPN portal', async () => {
+    const { plugin } = await makePlugin();
+    const method = pasteMethod(plugin);
+    assert.equal(magpiePassesInputs(method), false);
+    assert.deepEqual(passwordPrompts(method), []);
 
     const authorized = await method.authorize();
     assert.equal(authorized.url, 'https://webvpn.ujn.edu.cn/');
@@ -116,17 +177,7 @@ describe('2. sign-in method shape', () => {
 
   it('keeps the browser closed when openBrowser is off', async () => {
     const { plugin } = await makePlugin(null, { openBrowser: false });
-    assert.equal((await plugin.auth.methods[0].authorize()).url, '');
-  });
-
-  it('survives the host prompt pipeline', async () => {
-    const { plugin } = await makePlugin();
-    const [method] = plugin.auth.methods;
-    assert.equal(magpiePassesInputs(method), false);
-    assert.deepEqual(emptyStaticSelects(plugin.auth.methods), []);
-    assert.deepEqual(passwordPrompts(method), []);
-    assert.deepEqual(resolvePrompts(method, {}), []);
-    assert.deepEqual(plainAnswers(method, {}), {});
+    assert.equal((await pasteMethod(plugin).authorize()).url, '');
   });
 });
 
@@ -149,6 +200,51 @@ describe('3. signing in', () => {
     assert.equal(session.hostQuery, HOST_QUERY);
     assert.equal(server.requests[0].url, `/api/models?${HOST_QUERY}`);
     assert.equal(server.requests[0].headers.authorization, `Bearer ${makeToken('student-1')}`);
+  });
+
+  it('signs in from the three fields, in any order the user filled them', async () => {
+    const { plugin, server, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const result = await signInWithFields(plugin, {
+      token: makeToken('student-1'),
+      cookie: makeCookie({ token: '' }),
+      requestUrl: `${server.url}/api/v1/tasks/auto/completions?${HOST_QUERY}`,
+    });
+
+    assert.equal(result.type, 'success');
+    const stored = storedSignIn(result);
+    assert.equal(stored.metadata.baseURL, `${server.url}/api`);
+    assert.equal(stored.metadata.hostQuery, HOST_QUERY);
+    const session = readSession(path.join(directory, 'ujn-web'), stored.key);
+    assert.equal(session.token, makeToken('student-1'));
+    assert.equal(server.requests[0].url, `/api/models?${HOST_QUERY}`);
+  });
+
+  it('signs in from the fields without a token when the Cookie carries it', async () => {
+    const { plugin, server } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const result = await signInWithFields(plugin, {
+      requestUrl: `${server.url}/api/models?${HOST_QUERY}`,
+      cookie: makeCookie({ token: makeToken('student-1') }),
+      token: '',
+    });
+    assert.equal(result.type, 'success');
+  });
+
+  it('refuses fields without a URL or without a Cookie', async () => {
+    const { plugin, server, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const noUrl = await signInWithFields(plugin, { requestUrl: '', cookie: makeCookie({ token: '' }), token: '' });
+    assert.equal(noUrl.type, 'failed');
+    assert.match(noUrl.error, /URL/);
+
+    const noCookie = await signInWithFields(plugin, {
+      requestUrl: `${server.url}/api/models?${HOST_QUERY}`,
+      cookie: '',
+      token: makeToken('student-1'),
+    });
+    assert.equal(noCookie.type, 'failed');
+    assert.match(noCookie.error, /wengine_vpn_ticket/);
+
+    assert.equal(server.requests.length, 0);
+    assert.equal(fs.existsSync(sessionsPath(directory)), false);
   });
 
   it('signs in from a paste glued on one line', async () => {

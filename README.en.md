@@ -29,33 +29,48 @@ magpie plugin add magpie-ujn-web
 magpie plugin add ./
 ```
 
-## Sign in (paste one Cookie request header by hand)
+## Sign in (two ways, either one)
 
-1. In Magpie's **Providers**, find **UJN Web** and pick the sign-in method "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome". The sign-in card shows the same steps as below.
-2. Your browser opens the WebVPN portal; complete the university single sign-on as usual (captcha / second factor included):
-   `https://webvpn.ujn.edu.cn/`
+Both ways are the same: sign in on the campus account in your own Chrome, then take three things from **one** request to `…/api/…` — its **Request URL**, **everything after the colon** of its **Cookie:** line, and (when it has one) the string after **Authorization: Bearer**.
 
-   Then **open the ChatUJN app from the portal** and stay on its chat page — the request you copy next comes from that page.
-3. On **that page** press **F12** (**⌥⌘I** on macOS) to open developer tools → switch to the **Network** panel → filter **Fetch/XHR** → **reload the page**. If no `/api/` request shows up, send a message on the page first, then reload.
-4. Click any request whose URL starts with `https://webvpn.ujn.edu.cn/https/…/api/` (for example `…/api/models` or `…/api/chat/completions`) → **Headers** → **Request Headers**.
-5. Copy **two things** into Magpie's input box, **on one line**:
+Preparation (shared by both ways):
 
-   - first this request's **URL** (**Request URL** at the top of Headers, or right-click the request → Copy → Copy URL);
-   - then **one space**;
-   - then **everything after the colon** of the **Cookie:** line (one long line of `name=value; name=value; …`). Copy that whole line — not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header.
+1. Open the WebVPN portal `https://webvpn.ujn.edu.cn/`, complete the university single sign-on as usual (captcha / second factor included), then **open the ChatUJN app from the portal** and stay on its chat page.
+2. On that page press **F12** (**⌥⌘I** on macOS) → **Network** → filter **Fetch/XHR** → **reload the page** (if no `/api/` request shows up, send a message on the page first, then reload).
+3. Click a request whose URL starts with `https://webvpn.ujn.edu.cn/https/…/api/` (for example `…/api/models` or `…/api/chat/completions`) → **Headers** → **Request Headers**.
 
-   The box is a single line (Enter submits it), so both go on the same line. Keep that space: without it the plugin cannot tell where the URL ends, and it says so.
+### Way 1: fill three fields (recommended)
 
-   The URL must be on the campus WebVPN (it starts with `https://webvpn.ujn.edu.cn`), contain `/api/` in its path and carry one query marker (like `?vpn-…`). The plugin accepts nothing else, so the campus session is never sent anywhere else. The plugin stores no campus address of its own: the upstream (base URL and query marker) comes from the URL you paste.
+In Magpie's **Providers → UJN Web** pick "分步填写：URL、Cookie、令牌 / Sign in step by step: URL, Cookie, token" and paste one thing into each of the three fields, **in any order**:
 
-What you copy must contain **both** of these. If one is missing the paste is refused, and the plugin says which one:
+| Field | What to paste |
+|---|---|
+| ① Request URL | the request's URL (**Request URL** at the top of Headers, or right-click the request → Copy → Copy URL) |
+| ② Cookie | **everything after the colon** of the **Cookie:** line (one long line of `name=value; name=value; …`). Not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header |
+| ③ Token | the string after `Authorization: Bearer` (a long value starting with `eyJ`); leave blank when the Cookie already has `token=` |
+
+Each field says the same in its own label, and a wrong value is refused on the spot (a URL that is not on the campus WebVPN, one without `/api/` in its path, or one without the query marker).
+
+### Way 2: paste one line (the plugin opens the campus page)
+
+Pick "粘贴一行登录（自动打开校园页面）/ Sign in with one pasted line (opens the campus page)": the plugin opens the portal and shows the steps. Put the three things into the box, **on one line, a single space between them**:
+
+```
+<Request URL> <the Cookie line's value> <Authorization: Bearer …>
+```
+
+The box is a single line (Enter submits it), so everything goes on the same line; keep those spaces, or the plugin cannot tell where the URL ends and says so. You can also paste it as JSON in one go: `{"url":"<the URL>","cookie":"<the Cookie value>","token":"<the token>"}`.
+
+The URL must be on the campus WebVPN (it starts with `https://webvpn.ujn.edu.cn`), contain `/api/` in its path and carry one query marker (like `?vpn-…`). The plugin accepts nothing else, so the campus session is never sent anywhere else. The plugin stores no campus address of its own: the upstream (base URL and query marker) comes from the URL you paste.
+
+The URL never carries the token — it is in one of these two places only. What you copy must contain the **campus access session**, and the **sign-in token** in one of them (with neither, the paste is refused and the plugin says so):
 
 | Name | What it is for | Looks like |
 |---|---|---|
-| `wengine_vpn_ticketwebvpn_ujn_edu_cn` | the WebVPN access session; without it you are sent back to the login page | a random string |
-| `token` | the ChatUJN sign-in token; without it you get 403 `Not authenticated` | a long string starting with `eyJ` |
+| `wengine_vpn_ticketwebvpn_ujn_edu_cn` | the WebVPN access session (in the Cookie); without it you are sent back to the login page | a random string |
+| `token` | the ChatUJN sign-in token; without it you get 403 `Not authenticated`. It is `token=…` in the **Cookie**, or the request header **`Authorization: Bearer …`** | a long string starting with `eyJ` |
 
-If that request's Cookie has no `token=` (some `/api/` requests do not carry it), find `token` under DevTools → **Application › Cookies**, copy its value and paste the form below instead (you can also paste the token's value alone after the Cookie, separated by a space). `token` may be left out when the Cookie carries it:
+When the token is not in the Cookie (many `/api/` requests are like that): paste that request's whole **`Authorization: Bearer …`** line too, or just the string after `Bearer`, or find `token` under DevTools → **Application › Cookies** and paste the form below instead:
 
 ```json
 {"url":"<the request's URL>","cookie":"<the Cookie line's value>","token":"<the token's value>"}

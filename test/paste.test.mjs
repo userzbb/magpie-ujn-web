@@ -48,6 +48,24 @@ describe('1. request URL and Cookie header on one line', () => {
     assert.equal(result.token, TEST_TOKEN);
   });
 
+  it('takes the token from an Authorization: Bearer line pasted on the same line', () => {
+    const result = parse(`${REQUEST_URL} ${makeCookie({ token: '' })} Authorization: Bearer ${TEST_TOKEN}`);
+    assert.equal(result.ok, true);
+    assert.equal(result.token, TEST_TOKEN);
+    assert.ok(result.cookie.includes(`${REQUIRED_COOKIE}=`));
+  });
+
+  it('takes a bare Bearer token before the Cookie, from a URL deeper than /api', () => {
+    const deep = `${BASE}/v1/tasks/auto/completions?${HOST_QUERY}`;
+    const result = parse(`${deep} Bearer ${TEST_TOKEN} show_vpn=0; ${makeCookie({ token: '' })}; refresh=1`);
+    assert.equal(result.ok, true);
+    assert.equal(result.baseURL, BASE);
+    assert.equal(result.hostQuery, HOST_QUERY);
+    assert.equal(result.token, TEST_TOKEN);
+    assert.ok(result.cookie.includes('show_vpn=0'));
+    assert.ok(result.cookie.includes(`${REQUIRED_COOKIE}=`));
+  });
+
   it('keeps the other cookies of the header', () => {
     const result = parse(`${REQUEST_URL} show_vpn=0; heartbeat=1; ${makeCookie()}; refresh=1`);
     assert.equal(result.ok, true);
