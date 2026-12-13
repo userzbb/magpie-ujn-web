@@ -14,6 +14,7 @@
 - **非官方**：与济南大学、Magpie 官方均无关联。
 - **仅文本**：校园模型只支持文本输入，不支持图片。
 - **手动登录**：在你自己的 Chrome 里照常完成统一身份认证，再把一条请求的 `Cookie` 请求头粘贴回 Magpie。插件不做浏览器自动化、不保存校园密码、不启动任何本地服务。
+- **默认中文**：登录指引、报错与账号卡片默认显示中文；Magpie 的语言设置为英文时显示英文。
 
 ## 安装
 
@@ -31,8 +32,10 @@ magpie plugin add ./
 ## 登录（手动复制一条 Cookie 请求头）
 
 1. 在 Magpie 的 **Providers** 里找到 **UJN Web**，选择登录方式「用 Chrome 登录校园账号 / Sign in with your campus account in Chrome」。登录卡片上会显示与下面相同的步骤。
-2. 浏览器打开校园入口页面，照常完成统一身份认证（含验证码 / 二次验证）：
-   `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/`
+2. 浏览器打开 WebVPN 门户，照常完成统一身份认证（含验证码 / 二次验证）：
+   `https://webvpn.ujn.edu.cn/`
+
+   登录后**从门户里打开 ChatUJN（校园对话应用）**，停在它的聊天页面——后面要复制的请求就来自这个页面。
 3. 在**这个页面**里按 **F12**（macOS 按 **⌥⌘I**）打开开发者工具 → 切到 **Network（网络）** 面板 → 筛选 **Fetch/XHR** → **刷新页面**。列表里没有 `/api/` 请求时，先在页面里发一条消息再刷新。
 4. 点任意一条 URL 以 `https://webvpn.ujn.edu.cn/https/…/api/` 开头的请求（例如 `…/api/models`、`…/api/chat/completions`）→ **Headers（标头）** → **Request Headers（请求标头）**。
 5. 找到 **Cookie:** 这一行，复制**冒号后面的整段值**（一整行 `name=value; name=value; …`），粘贴回 Magpie 的输入框。
@@ -77,9 +80,9 @@ magpie plugin options magpie-ujn-web '{"requestTimeoutMs":570000}'
 
 | 键 | 类型 | 默认值 | 说明 |
 |----|------|--------|------|
-| `apiBase` | string | `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/api` | 上游 api base（学校改版时覆盖） |
+| `apiBase` | string | `https://webvpn.ujn.edu.cn/https/<路径段>/api` | 上游 api base（学校改版时覆盖） |
 | `hostQuery` | string | `vpn-12-o2-chat.ujn.edu.cn` | 上游 query 主机标记 |
-| `entryURL` | string | `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/` | 登录指引打开的页面 |
+| `entryURL` | string | `https://webvpn.ujn.edu.cn/` | 登录指引打开的页面 |
 | `requestTimeoutMs` | number | `570000` | 单次上游请求超时 |
 | `contextLimit` | number | `262144` | 上游未给 `max_model_len` 时的上下文长度 |
 | `outputLimit` | number | `8192` | 输出上限 |

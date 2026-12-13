@@ -43,7 +43,7 @@
   "createdAt": 1797000000000,
   "lastUsedAt": 1797000000000,
   "lastVerifiedAt": 1797000000000,
-  "baseURL": "https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/api",
+  "baseURL": "https://webvpn.ujn.edu.cn/api",
   "hostQuery": "vpn-12-o2-chat.ujn.edu.cn"
 }
 ```

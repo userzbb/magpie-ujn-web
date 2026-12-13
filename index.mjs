@@ -1,5 +1,5 @@
 import { PROVIDER_ID, PROVIDER_NAME, pluginIcon, resolveDataDir, settings } from './lib/settings.mjs';
-import { labelFields, t } from './lib/i18n.mjs';
+import { labelFields, setHostLocale, t } from './lib/i18n.mjs';
 import {
   REQUIRED_COOKIE,
   TOKEN_COOKIE,
@@ -22,8 +22,8 @@ const MAX_CONCURRENCY = 2;
 function instructions(entryURL) {
   const lines = [
     t(
-      `1. Sign in on the campus page that just opened, the way you normally do (captcha and second factor included): ${entryURL}`,
-      `1. 在刚打开的校园页面照常完成登录（含验证码 / 二次验证）：${entryURL}`,
+      `1. Sign in on the WebVPN page that just opened, the way you normally do (captcha and second factor included): ${entryURL} — then open the ChatUJN app from the portal and stay on its chat page.`,
+      `1. 在刚打开的 WebVPN 页面照常完成登录（含验证码 / 二次验证）：${entryURL}；登录后从门户里打开 ChatUJN（校园对话应用），停在它的聊天页面。`,
     ),
     t(
       '2. Press F12 (⌥⌘I on macOS) to open developer tools, switch to the Network panel, filter Fetch/XHR and reload the page. If no /api/ request shows up, send a message on the page first.',
@@ -112,6 +112,7 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
   const opts = settings(options);
   const directory = input.directory || process.cwd();
   const dataDir = resolveDataDir(directory);
+  setHostLocale(directory);
 
   const allowTools = () => {
     const value = input?.magpie?.option?.(PROVIDER_ID, 'allowTools');

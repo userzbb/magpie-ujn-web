@@ -14,6 +14,7 @@ A [Magpie](https://github.com/yetone/magpie) provider plugin that brings Ji'nan 
 - **Unofficial**: not affiliated with Ji'nan University or with Magpie.
 - **Text only**: the campus models accept text input only, no images.
 - **Sign in by hand**: complete the university single sign-on in your own Chrome as usual, then paste one request's `Cookie` request header back into Magpie. The plugin does no browser automation, stores no campus password, and starts no local server.
+- **Chinese by default**: sign-in steps, errors and the account card are shown in Chinese unless Magpie's language is set to English.
 
 ## Install
 
@@ -31,8 +32,10 @@ magpie plugin add ./
 ## Sign in (paste one Cookie request header by hand)
 
 1. In Magpie's **Providers**, find **UJN Web** and pick the sign-in method "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome". The sign-in card shows the same steps as below.
-2. Your browser opens the campus entry page; complete the university single sign-on as usual (captcha / second factor included):
-   `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/`
+2. Your browser opens the WebVPN portal; complete the university single sign-on as usual (captcha / second factor included):
+   `https://webvpn.ujn.edu.cn/`
+
+   Then **open the ChatUJN app from the portal** and stay on its chat page — the request you copy next comes from that page.
 3. On **that page** press **F12** (**⌥⌘I** on macOS) to open developer tools → switch to the **Network** panel → filter **Fetch/XHR** → **reload the page**. If no `/api/` request shows up, send a message on the page first, then reload.
 4. Click any request whose URL starts with `https://webvpn.ujn.edu.cn/https/…/api/` (for example `…/api/models` or `…/api/chat/completions`) → **Headers** → **Request Headers**.
 5. Find the **Cookie:** line and copy **everything after the colon** (one long line of `name=value; name=value; …`), then paste it into Magpie's input box.
@@ -77,9 +80,9 @@ magpie plugin options magpie-ujn-web '{"requestTimeoutMs":570000}'
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `apiBase` | string | `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/api` | Upstream api base (override when the university changes its site) |
+| `apiBase` | string | `https://webvpn.ujn.edu.cn/https/<segment>/api` | Upstream api base (override when the university changes its site) |
 | `hostQuery` | string | `vpn-12-o2-chat.ujn.edu.cn` | Upstream query host marker |
-| `entryURL` | string | `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/` | Page opened by the sign-in instructions |
+| `entryURL` | string | `https://webvpn.ujn.edu.cn/` | Page opened by the sign-in instructions |
 | `requestTimeoutMs` | number | `570000` | Timeout of a single upstream request |
 | `contextLimit` | number | `262144` | Context length when the upstream gives no `max_model_len` |
 | `outputLimit` | number | `8192` | Output limit |

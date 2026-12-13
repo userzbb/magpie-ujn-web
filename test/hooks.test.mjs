@@ -5,6 +5,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import UjnWebPlugin from '../index.mjs';
 import { SIGN_IN_HEADER } from '../lib/errors.mjs';
+import { PATH_SEGMENT } from '../lib/settings.mjs';
 import { REQUIRED_COOKIE, listSessions, readSession } from '../lib/session.mjs';
 import {
   emptyStaticSelects,
@@ -91,7 +92,7 @@ describe('2. sign-in method shape', () => {
     assert.equal(typeof method.labels.zh, 'string');
 
     const authorized = await method.authorize();
-    assert.equal(authorized.url, 'https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/');
+    assert.equal(authorized.url, 'https://webvpn.ujn.edu.cn/');
     assert.equal(authorized.method, 'code');
     assert.equal(authorized.opened, false);
     assert.equal(typeof authorized.callback, 'function');
@@ -104,6 +105,8 @@ describe('2. sign-in method shape', () => {
     assert.match(authorized.instructions, /\{"cookie":/);
     assert.match(authorized.instructions, /Set-Cookie/);
     assert.match(authorized.instructions, /退出|sign out/i);
+    assert.match(authorized.instructions, /ChatUJN/);
+    assert.ok(!authorized.instructions.includes(PATH_SEGMENT), 'never shows the app path segment');
   });
 
   it('keeps the browser closed when openBrowser is off', async () => {

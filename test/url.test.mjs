@@ -1,22 +1,24 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { APP_HOST, API_BASE, ENTRY_URL, HOST_QUERY, PATH_SEGMENT, WEBVPN_ORIGIN } from '../lib/settings.mjs';
-import { entryUrlFor, isCanonicalSegment, normalizeBaseURL, resolveUpstreamUrl, webvpnPathSegment } from '../lib/url.mjs';
+import { normalizeBaseURL, resolveUpstreamUrl } from '../lib/url.mjs';
+import { pathSegmentFor } from '../lib/webvpn.mjs';
 
 describe('1. WebVPN path segment', () => {
-  it('matches the golden value for the campus host', () => {
-    assert.equal(webvpnPathSegment(APP_HOST), PATH_SEGMENT);
-    assert.equal(isCanonicalSegment(), true);
+  it('is derived from the app host, never stored', () => {
+    assert.equal(PATH_SEGMENT, pathSegmentFor(APP_HOST));
+    assert.match(PATH_SEGMENT, /^[0-9a-f]+$/);
+    assert.equal(PATH_SEGMENT.length, 2 * (16 + Buffer.byteLength(APP_HOST)));
   });
 
   it('is stable per host and differs between hosts', () => {
-    assert.equal(webvpnPathSegment(APP_HOST), webvpnPathSegment(APP_HOST));
-    assert.notEqual(webvpnPathSegment('other.ujn.edu.cn'), PATH_SEGMENT);
+    assert.equal(pathSegmentFor(APP_HOST), pathSegmentFor(APP_HOST));
+    assert.notEqual(pathSegmentFor('other.ujn.edu.cn'), PATH_SEGMENT);
   });
 
-  it('builds the entry page the user signs in on', () => {
-    assert.equal(entryUrlFor(), ENTRY_URL);
-    assert.equal(ENTRY_URL, `${WEBVPN_ORIGIN}/https/${PATH_SEGMENT}/`);
+  it('signs in at the portal and calls the app through the derived segment', () => {
+    assert.equal(ENTRY_URL, `${WEBVPN_ORIGIN}/`);
+    assert.ok(!ENTRY_URL.includes(PATH_SEGMENT));
     assert.equal(API_BASE, `${WEBVPN_ORIGIN}/https/${PATH_SEGMENT}/api`);
   });
 });

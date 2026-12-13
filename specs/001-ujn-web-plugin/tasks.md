@@ -46,7 +46,7 @@ description: "Task list for the UJN Web Magpie plugin"
 
 - [x] T008 实现 `lib/settings.mjs`：插件选项白名单与默认值（`apiBase`、`hostQuery`、`entryURL`、`requestTimeoutMs`=570000、`contextLimit`=262144、`outputLimit`=8192、`modelCacheMs`=600000、`openBrowser`=true），未知键直接抛错；导出上游常量与校园入口 URL（契约见 contracts/plugin-hooks.md §4、contracts/upstream.md §1）
 - [x] T009 [P] 实现 `lib/i18n.mjs`：`t(en, zh)`、`labelFields`/`messageFields`/`hintFields`、locale 解析（Magpie `settings.json` 的 `lang` → 环境变量 `MAGPIE_PLUGIN_LOCALE` → 系统 locale；测试运行器下固定 `zh`）
-- [x] T010 [P] 实现 `lib/url.mjs`：路径段金标准常量 `77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d` 及其 AES-128-CTR 复算校验、上游 URL 构造（**路径必须在 query 之前**）、请求路径白名单（仅 `${baseURL}/chat/completions` POST 与 `${baseURL}/models` GET，其余 404）（契约见 contracts/upstream.md §1）
+- [x] T010 [P] 实现 `lib/url.mjs`：路径段金标准常量 `<WebVPN 路径段>` 及其 AES-128-CTR 复算校验、上游 URL 构造（**路径必须在 query 之前**）、请求路径白名单（仅 `${baseURL}/chat/completions` POST 与 `${baseURL}/models` GET，其余 404）（契约见 contracts/upstream.md §1）
 - [x] T011 [P] 实现 `lib/errors.mjs`：OpenAI 形状错误合成（`{error:{message,type,param,code}}`）、`X-Magpie-Sign-In` 头常量、私有"不可达"标记头、失败类别常量（契约见 contracts/upstream.md §5、data-model.md `FailureCategory`）
 - [x] T012 [P] 实现 `test/helpers/fake-upstream.mjs`：用 `node:http` 在 `127.0.0.1:0` 起假校园上游，可脚本化返回 200/302/401/403/400/429/500+登录页 HTML/流式 SSE，并记录收到的请求头与请求体
 - [x] T013 [P] 实现 `test/helpers/host-login-contract.mjs`：宿主登录管线契约副本（`magpiePassesInputs`、`resolvePrompts`、`retainAnswered`、`emptyStaticSelects`），用于断言登录方法能通过真实宿主管线

@@ -11,7 +11,7 @@
 | 项 | 值 |
 |----|----|
 | Origin | `https://webvpn.ujn.edu.cn` |
-| 路径段 `<seg>`（主机 `chat.ujn.edu.cn`） | `77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d`（= `hex("wrdvpnisthebest!" ‖ AES-128-CTR(key=iv=同串, "chat.ujn.edu.cn"))`；非凭据，所有用户相同） |
+| 路径段 `<seg>`（主机 `chat.ujn.edu.cn`） | `<WebVPN 路径段>`（= `hex("wrdvpnisthebest!" ‖ AES-128-CTR(key=iv=同串, "chat.ujn.edu.cn"))`；非凭据，所有用户相同） |
 | 应用入口（登录页） | `https://webvpn.ujn.edu.cn/https/<seg>/`（结尾斜杠必需） |
 | api base | `https://webvpn.ujn.edu.cn/https/<seg>/api` |
 | 模型列表 | `GET <apiBase>/models?vpn-12-o2-chat.ujn.edu.cn` |

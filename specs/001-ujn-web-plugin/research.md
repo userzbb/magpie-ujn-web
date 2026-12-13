@@ -57,7 +57,7 @@
 **Rationale**:
 - 宿主方言映射：`@ai-sdk/openai-compatible`（及其他未列名 npm）→ `/chat/completions`（`provider/plugins.go` `pluginProtocol`）；`@ai-sdk/openai` 会走 `/responses`，校园上游没有该路由，不能用。
 - 宿主按 `loader.baseURL → model.api.url → provider.api` 取基址，并剥掉 `/v1` 前缀；我们在 `fetch` 内自己拼最终 URL，因此 query 位置完全可控。
-- 路径段 `<seg>` 对主机 `chat.ujn.edu.cn` 是确定值 `77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d`（`hex("wrdvpnisthebest!" ‖ AES-128-CTR(key=iv=同串, host))`，`ujn_webvpn.py:25-37`，`tests/test_jwt.py:136-141` 有金标准）。它不是凭据，所有用户相同。实现里用常量 + 金标准测试固定，并允许插件选项 `apiBase` / `hostQuery` 覆盖（学校改版时无需改代码）。
+- 路径段 `<seg>` 对主机 `chat.ujn.edu.cn` 是确定值 `<WebVPN 路径段>`（`hex("wrdvpnisthebest!" ‖ AES-128-CTR(key=iv=同串, host))`，`ujn_webvpn.py:25-37`，`tests/test_jwt.py:136-141` 有金标准）。它不是凭据，所有用户相同。实现里用常量 + 金标准测试固定，并允许插件选项 `apiBase` / `hostQuery` 覆盖（学校改版时无需改代码）。
 
 **Alternatives considered**: 运行时用 `node:crypto` 复算路径段——可作为校验测试（验证常量与算法一致），但运行时不依赖复算，避免学校更换加密常量时静默不一致。
 

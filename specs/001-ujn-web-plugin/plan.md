@@ -6,7 +6,7 @@
 
 ## Summary
 
-做一个零依赖的 Magpie/OpenCode 提供方插件 `magpie-ujn-web`：用户在 Magpie 里选 "UJN Web" 登录 → 插件打开济南大学 WebVPN 入口 `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/`，给出分步指引 → 用户在自己的 Chrome 完成统一身份认证，从 DevTools 复制一次发往校园 AI 应用的请求头 `Cookie` 整段值粘贴回 Magpie → 插件解析出 WebVPN 会话 Cookie 与 ChatUJN 登录令牌（`token`），用真实 `GET /api/models` 验证通过后建账号。插件**不启动任何本地服务进程、不做浏览器自动化、不保存校园密码**：请求由插件宿主的 `loader.fetch` 直接改写并发往校园上游（OpenAI Chat Completions 协议），会话只存在本机插件自有文件里，Magpie 账号里只存一个不透明本机 id。模型列表实时取自校园 `/api/models`；会话失效（302/401/403/登录页 HTML）统一映射为 Magpie 的"需要重新登录"。代码在用户自己的 GitHub 仓库，发布到 npm 后向 `magpie-community/plugins` 提 `registry.json` 条目 PR 进入插件市场。
+做一个零依赖的 Magpie/OpenCode 提供方插件 `magpie-ujn-web`：用户在 Magpie 里选 "UJN Web" 登录 → 插件打开济南大学 WebVPN 入口 `https://webvpn.ujn.edu.cn/`，给出分步指引 → 用户在自己的 Chrome 完成统一身份认证，从 DevTools 复制一次发往校园 AI 应用的请求头 `Cookie` 整段值粘贴回 Magpie → 插件解析出 WebVPN 会话 Cookie 与 ChatUJN 登录令牌（`token`），用真实 `GET /api/models` 验证通过后建账号。插件**不启动任何本地服务进程、不做浏览器自动化、不保存校园密码**：请求由插件宿主的 `loader.fetch` 直接改写并发往校园上游（OpenAI Chat Completions 协议），会话只存在本机插件自有文件里，Magpie 账号里只存一个不透明本机 id。模型列表实时取自校园 `/api/models`；会话失效（302/401/403/登录页 HTML）统一映射为 Magpie 的"需要重新登录"。代码在用户自己的 GitHub 仓库，发布到 npm 后向 `magpie-community/plugins` 提 `registry.json` 条目 PR 进入插件市场。
 
 ## Technical Context
 

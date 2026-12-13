@@ -35,7 +35,7 @@ magpie plugin add magpie-ujn-web                    # npm 发布后
 ## 3. 登录（用户视角，逐步）
 
 1. Magpie → Providers → UJN Web → 选 "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome"。
-2. 浏览器自动打开 `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/`；按平时方式完成校园统一身份认证（含验证码/二次验证）。
+2. 浏览器自动打开 `https://webvpn.ujn.edu.cn/`；按平时方式完成校园统一身份认证（含验证码/二次验证）。
 3. 在该页面按 F12 → **Network** → 筛选 **Fetch/XHR** → 刷新或随便发一条消息 → 点任意一条发往 `.../api/...` 的请求 → **Headers → Request Headers → Cookie** → 复制整段值。
 4. 粘贴进 Magpie 的输入框 → 完成（整次登录限时 10 分钟）。
 

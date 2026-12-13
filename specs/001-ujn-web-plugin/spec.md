@@ -8,7 +8,7 @@
 
 **Input**: User description: "帮我设计这个项目的插件https://github.com/yetone/magpie 设计可以参考https://github.com/BUKOWSKIREAL/magpie-gemini-web 我是想设计我们自己ujn的插件登录用chrome 就和这个插件的gemini-web那样设计 这是ujn的https://github.com/userzbb/UJN_LLM_WebUI_API 我之前自己做的"
 
-**Clarifications**: 登录方式确定为手动获取 + 复制粘贴（参考 magpie-gemini-web 的 gemini-web 登录）：插件不做浏览器自动化，只负责告诉用户取哪些数据、怎么取、粘到哪里。校园入口为 `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/`。
+**Clarifications**: 登录方式确定为手动获取 + 复制粘贴（参考 magpie-gemini-web 的 gemini-web 登录）：插件不做浏览器自动化，只负责告诉用户取哪些数据、怎么取、粘到哪里。校园入口为 `https://webvpn.ujn.edu.cn/`。
 
 ## User Scenarios & Testing *(mandatory)*
 
