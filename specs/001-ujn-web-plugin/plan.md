@@ -62,10 +62,10 @@ specs/001-ujn-web-plugin/
 ```text
 index.mjs                   # 插件入口：export default UjnWebPlugin(input, options)
 lib/
-├── settings.mjs            # 插件选项白名单校验、默认值、常量（上游 origin/host query/入口 URL）
-├── i18n.mjs                # t(en, zh)、labelFields/messageFields/hintFields、locale 解析
-├── url.mjs                 # WebVPN 路径段（golden 值 + 校验）、上游 URL 构造与改写
-├── session.mjs             # 粘贴解析（Cookie 头 / Cookie-Editor JSON）、必需项校验、会话文件读写
+├── settings.mjs            # 插件选项白名单校验、默认值、常量（WebVPN 源 / 入口 URL）
+├── i18n.mjs                # t(en, zh)、labelFields、locale 解析（默认中文）
+├── url.mjs                 # 从粘贴的请求 URL 取上游（origin + /api + query 标记）、上游 URL 构造与改写
+├── session.mjs             # 粘贴解析（请求 URL + Cookie 头 / Cookie-Editor JSON）、必需项校验、会话文件读写
 ├── upstream.mjs            # 上游请求：头重建、体白名单、redirect:manual、错误分类、响应直通
 ├── models.mjs              # /api/models 映射、10 分钟缓存、模型条目构造
 ├── usage.mjs               # 账号卡片：身份探测、状态、signIn 状态（无配额窗口）

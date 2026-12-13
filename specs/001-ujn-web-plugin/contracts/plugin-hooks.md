@@ -119,8 +119,7 @@ provider: {
 
 | 键 | 类型 | 默认 | 说明 |
 |----|------|--------|------|
-| `apiBase` | string | `https://webvpn.ujn.edu.cn/api` | 上游 api base（学校改版时覆盖） |
-| `hostQuery` | string | `vpn-12-o2-chat.ujn.edu.cn` | 上游 query 主机标记 |
+| `webvpnOrigin` | string | `https://webvpn.ujn.edu.cn` | 允许粘贴的请求 URL 所属的 WebVPN 源 |
 | `entryURL` | string | `https://webvpn.ujn.edu.cn/` | 登录指引打开的页面 |
 | `requestTimeoutMs` | number | `570000` | 单次上游请求超时 |
 | `contextLimit` | number | `262144` | 上游未给 `max_model_len` 时的上下文长度 |

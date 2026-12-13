@@ -19,8 +19,8 @@
 | `createdAt` | number | 写入时间（epoch ms） | 正整数 |
 | `lastUsedAt` | number | 最近一次成功使用时间（epoch ms） | 正整数；≥ `createdAt` |
 | `lastVerifiedAt` | number | 最近一次真实请求验证时间（epoch ms） | 正整数 |
-| `baseURL` | string | 登录时使用的上游 api base | `https://` 开头；与插件选项一致或为用户覆盖值 |
-| `hostQuery` | string | 上游 query 里的主机标记 | 非空；不含 `?`/`&`/`=` |
+| `baseURL` | string | 上游 api base，取自用户粘贴的请求 URL（origin + 到 `/api` 为止的路径） | `https://` 开头（回环 `http` 仅测试）；不含 query |
+| `hostQuery` | string | 上游 query 里的主机标记，取自同一条 URL 的唯一 query 参数 | 非空；不含 `?`/`&`/`=` |
 
 **状态**（不落盘，由请求结果实时推导 —— FR-018）：
 

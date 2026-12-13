@@ -52,14 +52,14 @@
 
 ## D4 · 提供方声明与 URL 改写
 
-**Decision**: `config(cfg)` 里 `cfg.provider['ujn-web'] ??= { name: 'UJN Web', npm: '@ai-sdk/openai-compatible', api: <上游 api base>, models: {} }`；`auth.provider = 'ujn-web'`；`provider.id = 'ujn-web'`。`loader` 返回 `baseURL` = 上游 api base（`https://webvpn.ujn.edu.cn/https/<seg>/api`），自定义 `fetch` 只允许 `${baseURL}/chat/completions`(POST) 与 `${baseURL}/models`(GET)，并把最终 URL 改写为 `<base>/chat/completions?vpn-12-o2-chat.ujn.edu.cn`（**路径必须在 query 之前**，`build_litellm_config.py:238-241`：query 在前会 405）。
+**Decision**: `config(cfg)` 里 `cfg.provider['ujn-web'] ??= { name: 'UJN Web', npm: '@ai-sdk/openai-compatible', api: <webvpnOrigin>, models: {} }`；`auth.provider = 'ujn-web'`；`provider.id = 'ujn-web'`。`loader` 返回 `baseURL` = 会话里保存的上游 api base（来自用户粘贴的请求 URL），自定义 `fetch` 只允许 `${baseURL}/chat/completions`(POST) 与 `${baseURL}/models`(GET)，并把最终 URL 改写为 `<base>/chat/completions?<hostQuery>`（**路径必须在 query 之前**，`build_litellm_config.py:238-241`：query 在前会 405）。
 
 **Rationale**:
 - 宿主方言映射：`@ai-sdk/openai-compatible`（及其他未列名 npm）→ `/chat/completions`（`provider/plugins.go` `pluginProtocol`）；`@ai-sdk/openai` 会走 `/responses`，校园上游没有该路由，不能用。
 - 宿主按 `loader.baseURL → model.api.url → provider.api` 取基址，并剥掉 `/v1` 前缀；我们在 `fetch` 内自己拼最终 URL，因此 query 位置完全可控。
-- 路径段 `<seg>` 对主机 `chat.ujn.edu.cn` 是确定值 `<WebVPN 路径段>`（`hex("wrdvpnisthebest!" ‖ AES-128-CTR(key=iv=同串, host))`，`ujn_webvpn.py:25-37`，`tests/test_jwt.py:136-141` 有金标准）。它不是凭据，所有用户相同。实现里用常量 + 金标准测试固定，并允许插件选项 `apiBase` / `hostQuery` 覆盖（学校改版时无需改代码）。
+- 上游地址（api base 与 query 标记）**不写进插件**：用户登录时连同 `Cookie` 一起粘贴一条校园应用请求的 URL，插件从中取 origin、到 `/api` 为止的路径与唯一 query 参数，并拒绝任何不属于校园 WebVPN 的 URL（`ujn_webvpn.py:25-37` 说明路径段由网关按主机加密得到，插件既不保存也不推导它）。
 
-**Alternatives considered**: 运行时用 `node:crypto` 复算路径段——可作为校验测试（验证常量与算法一致），但运行时不依赖复算，避免学校更换加密常量时静默不一致。
+**Alternatives considered**: 写死或用 `node:crypto` 复算路径段——已弃用：会把学校的网关地址与加密常量带进仓库；改为让用户粘贴请求 URL，插件零校园地址、零加密常量。
 
 ## D5 · 请求改写：头重建 + 体白名单 + 禁图片
 
@@ -105,7 +105,7 @@
 
 ## D9 · 选项面：布尔开关 + 插件 JSON 选项
 
-**Decision**: `auth.options = [{ key: 'allowTools', label, description, default: true }]`（宿主只接受布尔开关，`input.magpie.option(provider, key)`）；高级项走 `plugins.json` 的 `options`（插件函数第二参），由 `lib/settings.mjs` 白名单校验、遇到未知键直接抛错：`apiBase`、`hostQuery`、`entryURL`、`requestTimeoutMs`（默认 570000）、`contextLimit`（默认 262144，缺失 `max_model_len` 时用）、`outputLimit`（默认 8192）、`modelCacheMs`（默认 600000）、`openBrowser`（默认 true）。`magpie.maxConcurrency = 2`。
+**Decision**: `auth.options = [{ key: 'allowTools', label, description, default: true }]`（宿主只接受布尔开关，`input.magpie.option(provider, key)`）；高级项走 `plugins.json` 的 `options`（插件函数第二参），由 `lib/settings.mjs` 白名单校验、遇到未知键直接抛错：`webvpnOrigin`、`entryURL`、`requestTimeoutMs`（默认 570000）、`contextLimit`（默认 262144，缺失 `max_model_len` 时用）、`outputLimit`（默认 8192）、`modelCacheMs`（默认 600000）、`openBrowser`（默认 true）。`magpie.maxConcurrency = 2`。
 
 **Rationale**: 与 magpie-gemini-web 的 `settings()` 严格校验一致（`lib/backend.mjs:27-40`）；宿主 `auth.options` 上限 16 个且值为布尔，数值型只能走插件选项。并发 2 与 gemini-web 一致（工具调用会产生并行请求），但不给校园服务太大压力。
 

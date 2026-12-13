@@ -35,9 +35,9 @@ magpie plugin add magpie-ujn-web                    # npm 发布后
 ## 3. 登录（用户视角，逐步）
 
 1. Magpie → Providers → UJN Web → 选 "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome"。
-2. 浏览器自动打开 `https://webvpn.ujn.edu.cn/`；按平时方式完成校园统一身份认证（含验证码/二次验证）。
-3. 在该页面按 F12 → **Network** → 筛选 **Fetch/XHR** → 刷新或随便发一条消息 → 点任意一条发往 `.../api/...` 的请求 → **Headers → Request Headers → Cookie** → 复制整段值。
-4. 粘贴进 Magpie 的输入框 → 完成（整次登录限时 10 分钟）。
+2. 浏览器自动打开 `https://webvpn.ujn.edu.cn/`；按平时方式完成校园统一身份认证（含验证码/二次验证），然后从门户打开 ChatUJN 应用页面。
+3. 在该页面按 F12 → **Network** → 筛选 **Fetch/XHR** → 刷新或随便发一条消息 → 点任意一条发往 `.../api/...` 的请求 → 复制两样：**Request URL**（或右键 → Copy → Copy URL）与 **Headers → Request Headers → Cookie** 的整段值。
+4. 两样一起粘贴进 Magpie 的输入框（一行一个，或 `{"url":"…","cookie":"…"}`）→ 完成（整次登录限时 10 分钟）。
 
 **预期**：账号卡片出现，显示身份标识，状态正常；模型选择器里出现校园当前模型。
 
@@ -46,10 +46,10 @@ magpie plugin add magpie-ujn-web                    # npm 发布后
 | # | 场景 | 操作 | 预期结果 |
 |---|------|------|----------|
 | V1 | 首次登录 + 对话 | §3 后选任一模型发一句"你好" | 流式回复；卡片显示身份；无额外服务被启动 |
-| V2 | 粘贴不完整 | 粘贴时删掉 `wengine_vpn_ticket…` 或 `token` | 不创建账号；提示缺哪一部分、如何重新获取 |
+| V2 | 粘贴不完整 | 粘贴时删掉 `wengine_vpn_ticket…`、`token`，或不粘 URL、粘成非校园地址 | 不创建账号；提示缺哪一部分、如何重新获取 |
 | V3 | 粘贴已失效数据 | 在浏览器里登出校园账号后再复制粘贴 | 提示"这份数据已失效，请重新登录后复制"；不创建账号 |
 | V4 | 会话中途失效 | 登录成功后，在浏览器里登出校园账号，再在 Magpie 发起对话 | 账号标记"需要重新登录"；不误报为模型/网络错误；重新走 §3 后恢复 |
-| V5 | 模型下线 | 选一个校园侧已下线的模型 id（用 `apiBase` 之外的方式不可行时，直接发请求） | 400 透传"模型不存在"，账号**不**被标记失效 |
+| V5 | 模型下线 | 选一个校园侧已下线的模型 id（必要时直接发请求） | 400 透传"模型不存在"，账号**不**被标记失效 |
 | V6 | 图片输入 | 向校园模型发送带图片的消息 | 明确拒绝："该模型不支持图片输入" |
 | V7 | 网络不可达 | 断开校园网络后发起对话 | 提示"无法连接校园服务"（含检查代理提示），**不**要求重新登录 |
 | V8 | 模型列表同步 | 校园侧上下线模型后，在 Magpie 里刷新模型 | 列表与校园侧一致，无需更新插件 |
@@ -64,7 +64,7 @@ magpie plugin add magpie-ujn-web                    # npm 发布后
 npm test
 ```
 
-覆盖：`paste`（各粘贴形态与缺项提示）、`url`（路径段金标准、路径在 query 之前）、`upstream`（头重建、体白名单含删 `reasoning_effort`、图片拒绝、302/401/403/登录页 HTML/400/429/不可达 分类，用 `test/helpers/fake-upstream.mjs` 起 `node:http` 假上游）、`models`（映射、缓存、回退）、`session`（读写、权限、原子写、修剪）、`usage`（空窗口、signIn）、`hooks`（宿主登录管线契约副本）、`guardrails`（守卫规则与临时仓库反例）。
+覆盖：`paste`（各粘贴形态、请求 URL 校验与缺项提示）、`url`（从粘贴的请求 URL 取上游、路径在 query 之前）、`upstream`（头重建、体白名单含删 `reasoning_effort`、图片拒绝、302/401/403/登录页 HTML/400/429/不可达 分类，用 `test/helpers/fake-upstream.mjs` 起 `node:http` 假上游）、`models`（映射、缓存、回退）、`session`（读写、权限、原子写、修剪）、`usage`（空窗口、signIn）、`hooks`（宿主登录管线契约副本）、`guardrails`（守卫规则与临时仓库反例）。
 
 ## 6. 发布与进插件市场
 

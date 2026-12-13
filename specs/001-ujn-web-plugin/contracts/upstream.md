@@ -10,12 +10,12 @@
 
 | 项 | 值 |
 |----|----|
-| Origin | `https://webvpn.ujn.edu.cn` |
-| 路径段 `<seg>`（主机 `chat.ujn.edu.cn`） | `<WebVPN 路径段>`（= `hex("wrdvpnisthebest!" ‖ AES-128-CTR(key=iv=同串, "chat.ujn.edu.cn"))`；非凭据，所有用户相同） |
-| 应用入口（登录页） | `https://webvpn.ujn.edu.cn/https/<seg>/`（结尾斜杠必需） |
-| api base | `https://webvpn.ujn.edu.cn/https/<seg>/api` |
-| 模型列表 | `GET <apiBase>/models?vpn-12-o2-chat.ujn.edu.cn` |
-| 对话 | `POST <apiBase>/chat/completions?vpn-12-o2-chat.ujn.edu.cn` |
+| Origin | `https://webvpn.ujn.edu.cn`（= 插件选项 `webvpnOrigin`） |
+| 应用入口（登录页） | `https://webvpn.ujn.edu.cn/`（WebVPN 门户；用户从门户进入 ChatUJN） |
+| api base | 用户粘贴的请求 URL：`<origin>` + 到 `/api` 为止的路径（插件不保存任何校园地址） |
+| query 标记 | 同一条 URL 的唯一 query 参数（如 `vpn-12-o2-chat.ujn.edu.cn`） |
+| 模型列表 | `GET <baseURL>/models?<hostQuery>` |
+| 对话 | `POST <baseURL>/chat/completions?<hostQuery>` |
 
 **硬规则**：路径必须在 query string **之前**（WebVPN 按路径路由；query 在前 → 405，在后 → 200）。query 是裸标记 `vpn-12-o2-chat.ujn.edu.cn`，不含 `?`/`&`/`=`。
 

@@ -38,9 +38,12 @@ magpie plugin add ./
    Then **open the ChatUJN app from the portal** and stay on its chat page — the request you copy next comes from that page.
 3. On **that page** press **F12** (**⌥⌘I** on macOS) to open developer tools → switch to the **Network** panel → filter **Fetch/XHR** → **reload the page**. If no `/api/` request shows up, send a message on the page first, then reload.
 4. Click any request whose URL starts with `https://webvpn.ujn.edu.cn/https/…/api/` (for example `…/api/models` or `…/api/chat/completions`) → **Headers** → **Request Headers**.
-5. Find the **Cookie:** line and copy **everything after the colon** (one long line of `name=value; name=value; …`), then paste it into Magpie's input box.
+5. Copy **two things** and paste both into Magpie's input box, one per line, in either order:
 
-   Copy **that whole line** — not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header.
+   - this request's **URL** (**Request URL** at the top of Headers, or right-click the request → Copy → Copy URL);
+   - **everything after the colon** of the **Cookie:** line (one long line of `name=value; name=value; …`). Copy that whole line — not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header.
+
+   The URL must be on the campus WebVPN (it starts with `https://webvpn.ujn.edu.cn`), contain `/api/` in its path and carry one query marker (like `?vpn-…`). The plugin accepts nothing else, so the campus session is never sent anywhere else. The plugin stores no campus address of its own: the upstream (base URL and query marker) comes from the URL you paste.
 
 What you copy must contain **both** of these. If one is missing the paste is refused, and the plugin says which one:
 
@@ -49,10 +52,10 @@ What you copy must contain **both** of these. If one is missing the paste is ref
 | `wengine_vpn_ticketwebvpn_ujn_edu_cn` | the WebVPN access session; without it you are sent back to the login page | a random string |
 | `token` | the ChatUJN sign-in token; without it you get 403 `Not authenticated` | a long string starting with `eyJ` |
 
-If that Cookie line has no `token=`, paste this instead:
+You can also paste it as JSON in one go (`token` may be left out when the Cookie carries it):
 
 ```json
-{"cookie":"<the Cookie line's value>","token":"<the token's value>"}
+{"url":"<the request's URL>","cookie":"<the Cookie line's value>","token":"<the token's value>"}
 ```
 
 Notes:
@@ -80,8 +83,7 @@ magpie plugin options magpie-ujn-web '{"requestTimeoutMs":570000}'
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `apiBase` | string | `https://webvpn.ujn.edu.cn/https/<segment>/api` | Upstream api base (override when the university changes its site) |
-| `hostQuery` | string | `vpn-12-o2-chat.ujn.edu.cn` | Upstream query host marker |
+| `webvpnOrigin` | string | `https://webvpn.ujn.edu.cn` | The WebVPN origin a pasted request URL must belong to (override when the university moves its gateway) |
 | `entryURL` | string | `https://webvpn.ujn.edu.cn/` | Page opened by the sign-in instructions |
 | `requestTimeoutMs` | number | `570000` | Timeout of a single upstream request |
 | `contextLimit` | number | `262144` | Context length when the upstream gives no `max_model_len` |

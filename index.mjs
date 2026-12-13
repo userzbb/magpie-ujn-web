@@ -19,7 +19,7 @@ import { CATEGORY, expiredError } from './lib/errors.mjs';
 const NPM = '@ai-sdk/openai-compatible';
 const MAX_CONCURRENCY = 2;
 
-function instructions(entryURL) {
+function instructions(entryURL, origin) {
   const lines = [
     t(
       `1. Sign in on the WebVPN page that just opened, the way you normally do (captcha and second factor included): ${entryURL} — then open the ChatUJN app from the portal and stay on its chat page.`,
@@ -30,16 +30,16 @@ function instructions(entryURL) {
       '2. 按 F12（macOS 按 ⌥⌘I）打开开发者工具，切到 Network（网络）面板，筛选 Fetch/XHR，然后刷新页面；列表里没有 /api/ 请求时，先在页面里发一条消息。',
     ),
     t(
-      '3. Click any request whose URL starts with https://webvpn.ujn.edu.cn/https/…/api/ (for example …/api/models or …/api/chat/completions) → Headers → Request Headers.',
-      '3. 点任意一条 URL 以 https://webvpn.ujn.edu.cn/https/…/api/ 开头的请求（例如 …/api/models 或 …/api/chat/completions）→ Headers（标头）→ Request Headers（请求标头）。',
+      `3. Click any request whose URL starts with ${origin}/https/…/api/ (for example …/api/models or …/api/chat/completions) → Headers → Request Headers.`,
+      `3. 点任意一条 URL 以 ${origin}/https/…/api/ 开头的请求（例如 …/api/models 或 …/api/chat/completions）→ Headers（标头）→ Request Headers（请求标头）。`,
     ),
     t(
-      `4. Under Request Headers find the Cookie: line and copy everything after the colon — the whole value, not one cookie of it and not the Set-Cookie response header — then paste it below. It is one long line of name=value; name=value; … and must contain both ${REQUIRED_COOKIE}= and ${TOKEN_COOKIE}= (a long token starting with eyJ). If one is missing, the plugin says which.`,
-      `4. 在 Request Headers（请求标头）里找到 Cookie: 这一行，复制冒号后面的整段值（不是其中某一个 Cookie，也不是响应头里的 Set-Cookie），粘贴到下面。这是一整行 name=value; name=value; …，必须同时包含 ${REQUIRED_COOKIE}= 和 ${TOKEN_COOKIE}=（一串以 eyJ 开头的长令牌）；缺哪个，插件会告诉你。`,
+      `4. Copy two things and paste both below, one per line: this request's URL (Request URL at the top of Headers, or right-click the request → Copy → Copy URL), and everything after "Cookie: " in Request Headers — the whole value, not one cookie of it and not the Set-Cookie response header.`,
+      `4. 复制两样，一起粘贴到下面（一行一个）：这条请求的 URL（Headers 最上方的 Request URL，或右键该请求 → Copy → Copy URL）；以及 Request Headers 里 Cookie: 这一行冒号后面的整段值（不是其中某一个 Cookie，也不是响应头里的 Set-Cookie）。`,
     ),
     t(
-      `5. If that Cookie line has no ${TOKEN_COOKIE}=, paste {"cookie":"<the Cookie value>","token":"<the token>"} instead.`,
-      `5. 如果 Cookie 这一行里没有 ${TOKEN_COOKIE}=，改粘 {"cookie":"<Cookie 的值>","token":"<token 的值>"}。`,
+      `5. That Cookie value must contain both ${REQUIRED_COOKIE}= and ${TOKEN_COOKIE}= (a long token starting with eyJ); if one is missing, the plugin says which. If it has no ${TOKEN_COOKIE}=, paste {"url":"<the URL>","cookie":"<the Cookie value>","token":"<the token>"} instead.`,
+      `5. Cookie 的值必须同时包含 ${REQUIRED_COOKIE}= 和 ${TOKEN_COOKIE}=（一串以 eyJ 开头的长令牌）；缺哪个，插件会告诉你。如果里面没有 ${TOKEN_COOKIE}=，改粘 {"url":"<URL>","cookie":"<Cookie 的值>","token":"<token 的值>"}。`,
     ),
     t(
       'Copy it from a request of the campus page only, not from another site, and do not sign out on the campus page afterwards: signing out invalidates this sign-in. It stays on this computer and is used only against the campus endpoint. You have 10 minutes.',
@@ -50,6 +50,37 @@ function instructions(entryURL) {
 }
 
 function pasteError(parsed) {
+  if (parsed.failure === 'url') {
+    const reason = parsed.detail?.reason;
+    if (reason === 'missing') {
+      return t(
+        'The request URL is missing. Paste the URL of the request you copied the Cookie from together with the Cookie value, one per line.',
+        '缺少请求的 URL。请把复制 Cookie 的那条请求的 URL 和 Cookie 的值一起粘贴，一行一个。',
+      );
+    }
+    if (reason === 'origin') {
+      return t(
+        'That URL is not on the campus WebVPN. Copy the URL of a request of the campus page, the one that starts with the WebVPN address.',
+        '这个 URL 不是校园 WebVPN 的地址。请复制校园页面里一条请求的 URL（以 WebVPN 地址开头的那条）。',
+      );
+    }
+    if (reason === 'path') {
+      return t(
+        'That URL is not an API request of the app. Pick a request whose URL contains /api/ (for example …/api/models).',
+        '这个 URL 不是应用的接口请求。请点一条 URL 含 /api/ 的请求（例如 …/api/models）。',
+      );
+    }
+    if (reason === 'query') {
+      return t(
+        'That URL has no gateway marker the plugin can reuse. Pick a request to …/api/models or …/api/chat/completions.',
+        '这个 URL 没有插件能复用的网关标记。请换一条 …/api/models 或 …/api/chat/completions 的请求。',
+      );
+    }
+    return t(
+      'That request URL could not be read. Copy it again from the Network panel.',
+      '无法读取这个请求 URL。请从 Network 面板重新复制。',
+    );
+  }
   if (parsed.failure === 'incomplete') {
     const missing = parsed.detail?.missing ?? [];
     const parts = [];
@@ -64,8 +95,8 @@ function pasteError(parsed) {
     if (missing.includes('app_token')) {
       parts.push(
         t(
-          'the app sign-in token (token) is missing — finish signing in first, or paste {"cookie":"…","token":"…"}',
-          '缺少应用登录令牌（token）——请先完成页面登录，或改用 {"cookie":"…","token":"…"} 形式粘贴',
+          'the app sign-in token (token) is missing — finish signing in first, or paste {"url":"…","cookie":"…","token":"…"}',
+          '缺少应用登录令牌（token）——请先完成页面登录，或改用 {"url":"…","cookie":"…","token":"…"} 形式粘贴',
         ),
       );
     }
@@ -133,7 +164,7 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
   return {
     async config(cfg) {
       cfg.provider ??= {};
-      cfg.provider[PROVIDER_ID] ??= { name: PROVIDER_NAME, npm: NPM, api: opts.apiBase, models: {} };
+      cfg.provider[PROVIDER_ID] ??= { name: PROVIDER_NAME, npm: NPM, api: opts.webvpnOrigin, models: {} };
     },
 
     auth: {
@@ -161,22 +192,16 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
           async authorize() {
             return {
               url: opts.openBrowser ? opts.entryURL : '',
-              instructions: instructions(opts.entryURL),
+              instructions: instructions(opts.entryURL, opts.webvpnOrigin),
               method: 'code',
               opened: false,
               async callback(code, { signal } = {}) {
-                const parsed = parsePaste(code);
+                const parsed = parsePaste(code, { origin: opts.webvpnOrigin });
                 if (!parsed.ok) return { type: 'failed', error: pasteError(parsed) };
                 if (signal?.aborted) return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
 
-                const { cookie, token } = parsed;
-                const session = buildSession({
-                  cookie,
-                  token,
-                  identity: identityFromToken(token),
-                  baseURL: opts.apiBase,
-                  hostQuery: opts.hostQuery,
-                });
+                const { cookie, token, baseURL, hostQuery } = parsed;
+                const session = buildSession({ cookie, token, identity: identityFromToken(token), baseURL, hostQuery });
 
                 let verified;
                 try {

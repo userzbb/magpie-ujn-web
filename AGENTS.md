@@ -20,8 +20,8 @@
 | 子系统 | 验证目标 | 验证内容 |
 |--------|----------|----------|
 | `lib/settings.mjs` | `test/hooks.test.mjs`；quickstart §3 | 插件选项白名单、未知键启动即抛错、默认值；`entryURL` 打开的校园入口页面 |
-| `lib/i18n.mjs` | `test/hooks.test.mjs`；quickstart §3 | `t(en, zh)`、`labelFields`/`messageFields`/`hintFields`、locale 解析；登录指引中英双语且非空 |
-| `lib/url.mjs` | `test/url.test.mjs`；quickstart V5 | WebVPN 路径段金标准、**路径在 query 之前**、请求路径白名单（仅 `chat/completions` POST 与 `models` GET） |
+| `lib/i18n.mjs` | `test/i18n.test.mjs`、`test/hooks.test.mjs`；quickstart §3 | `t(en, zh)`、`labelFields`、locale 解析（默认中文，Magpie 明确指定语言时跟随）；登录指引中英双语且非空 |
+| `lib/url.mjs` | `test/url.test.mjs`、`test/paste.test.mjs`；quickstart V2、V5 | 从粘贴的请求 URL 取上游（origin + 到 `/api` 的路径 + 唯一 query 标记，其他源 / 非接口 URL 一律拒绝）、**路径在 query 之前**、请求路径白名单（仅 `chat/completions` POST 与 `models` GET） |
 | `lib/errors.mjs` | `test/upstream.test.mjs`；quickstart V4–V7 | OpenAI 形状错误合成、`X-Magpie-Sign-In` 头、私有不可达头、失败类别常量 |
 | `lib/session.mjs` | `test/paste.test.mjs`、`test/session.test.mjs`；quickstart V2、V3、V12 | 粘贴形态与缺项提示、必需项与字符集校验、会话文件读写（目录 `0700` / 文件 `0600`、原子写、缺失文件行为） |
 | `lib/upstream.mjs` | `test/upstream.test.mjs`；quickstart V4–V7 | 请求头重建、请求体白名单（删 `reasoning_effort`）、`redirect: 'manual'`、失败分类（基于**原始响应体**）、图片拒绝、SSE 流式直通 |
