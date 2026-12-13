@@ -1,0 +1,306 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, describe, it } from 'node:test';
+import UjnWebPlugin from '../index.mjs';
+import { SIGN_IN_HEADER } from '../lib/errors.mjs';
+import { listSessions, readSession } from '../lib/session.mjs';
+import {
+  emptyStaticSelects,
+  magpiePassesInputs,
+  passwordPrompts,
+  plainAnswers,
+  resolvePrompts,
+  storedSignIn,
+} from './helpers/host-login-contract.mjs';
+import {
+  makeCookie,
+  makeToken,
+  MODELS_PAYLOAD,
+  sendJson,
+  sendRedirect,
+  startFakeUpstream,
+} from './helpers/fake-upstream.mjs';
+
+const upstreams = [];
+const dirs = [];
+after(async () => {
+  for (const server of upstreams) await server.close();
+  for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+async function makePlugin(handler, options = {}, input = {}) {
+  const server = handler ? await startFakeUpstream(handler) : null;
+  if (server) upstreams.push(server);
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ujn-web-hooks-'));
+  dirs.push(directory);
+  const apiBase = server ? `${server.url}/api` : 'https://webvpn.ujn.edu.cn/https/seg/api';
+  const plugin = await UjnWebPlugin({ directory, ...input }, { apiBase, ...options });
+  return { plugin, server, directory, apiBase };
+}
+
+const sessionsPath = (directory) => path.join(directory, 'ujn-web', 'sessions');
+const paste = (extra = {}) => makeCookie({ token: makeToken('student-1'), ...extra });
+
+async function signIn(plugin, code, signal) {
+  const method = plugin.auth.methods[0];
+  const authorized = await method.authorize();
+  return authorized.callback(code, signal ? { signal } : {});
+}
+
+describe('1. plugin options and provider declaration', () => {
+  it('refuses an unknown option', async () => {
+    await assert.rejects(() => UjnWebPlugin({}, { nope: 1 }), /Unknown plugin option: nope/);
+  });
+
+  it('declares the provider without overwriting a user entry', async () => {
+    const { plugin, apiBase } = await makePlugin();
+    const cfg = {};
+    await plugin.config(cfg);
+    assert.deepEqual(cfg.provider['ujn-web'], {
+      name: 'UJN Web',
+      npm: '@ai-sdk/openai-compatible',
+      api: apiBase,
+      models: {},
+    });
+
+    const mine = { name: 'Mine', npm: '@ai-sdk/openai-compatible', api: 'http://127.0.0.1:9/v1', models: {} };
+    const kept = { provider: { 'ujn-web': mine } };
+    await plugin.config(kept);
+    assert.equal(kept.provider['ujn-web'], mine);
+  });
+
+  it('carries the package icon and concurrency onto the auth hook', async () => {
+    const { plugin } = await makePlugin();
+    const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    assert.equal(plugin.auth.icon, pkg.magpie.icon);
+    assert.equal(plugin.auth.maxConcurrency, pkg.magpie.maxConcurrency);
+    assert.equal(plugin.auth.provider, 'ujn-web');
+    assert.equal(plugin.provider.id, 'ujn-web');
+  });
+});
+
+describe('2. sign-in method shape', () => {
+  it('is a paste-code oauth method that opens the campus page', async () => {
+    const { plugin } = await makePlugin();
+    const [method] = plugin.auth.methods;
+    assert.equal(plugin.auth.methods.length, 1);
+    assert.equal(method.type, 'oauth');
+    assert.equal(typeof method.label, 'string');
+    assert.equal(typeof method.labels.zh, 'string');
+
+    const authorized = await method.authorize();
+    assert.equal(authorized.url, 'https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/');
+    assert.equal(authorized.method, 'code');
+    assert.equal(authorized.opened, false);
+    assert.equal(typeof authorized.callback, 'function');
+    assert.match(authorized.instructions, /Cookie/);
+    assert.match(authorized.instructions, /Network/);
+    assert.match(authorized.instructions, /10 分钟|10 minutes/);
+  });
+
+  it('keeps the browser closed when openBrowser is off', async () => {
+    const { plugin } = await makePlugin(null, { openBrowser: false });
+    assert.equal((await plugin.auth.methods[0].authorize()).url, '');
+  });
+
+  it('survives the host prompt pipeline', async () => {
+    const { plugin } = await makePlugin();
+    const [method] = plugin.auth.methods;
+    assert.equal(magpiePassesInputs(method), false);
+    assert.deepEqual(emptyStaticSelects(plugin.auth.methods), []);
+    assert.deepEqual(passwordPrompts(method), []);
+    assert.deepEqual(resolvePrompts(method, {}), []);
+    assert.deepEqual(plainAnswers(method, {}), {});
+  });
+});
+
+describe('3. signing in', () => {
+  it('stores the session and hands Magpie an opaque local key', async () => {
+    const { plugin, server, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const result = await signIn(plugin, paste());
+
+    assert.equal(result.type, 'success');
+    const stored = storedSignIn(result);
+    assert.equal(stored.type, 'api');
+    assert.match(stored.key, /^[0-9a-f]{32}$/);
+    assert.equal(stored.metadata.baseURL, `${server.url}/api`);
+    assert.equal(stored.metadata.email, 'student-1');
+    assert.equal(stored.metadata.hostQuery, 'vpn-12-o2-chat.ujn.edu.cn');
+
+    const session = readSession(path.join(directory, 'ujn-web'), stored.key);
+    assert.equal(session.identity, 'student-1');
+    assert.equal(session.baseURL, `${server.url}/api`);
+    assert.equal(server.requests[0].url, '/api/models?vpn-12-o2-chat.ujn.edu.cn');
+    assert.equal(server.requests[0].headers.authorization, `Bearer ${makeToken('student-1')}`);
+  });
+
+  it('refuses incomplete data without storing anything', async () => {
+    const { plugin, server, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const result = await signIn(plugin, `token=${makeToken('student-1')}`);
+    assert.equal(result.type, 'failed');
+    assert.match(result.error, /wengine_vpn_ticket/);
+    assert.equal(server.requests.length, 0);
+    assert.equal(fs.existsSync(sessionsPath(directory)), false);
+  });
+
+  it('refuses data the campus side has already invalidated', async () => {
+    const { plugin, directory } = await makePlugin((record, res) => sendRedirect(res, '/login'));
+    const result = await signIn(plugin, paste());
+    assert.equal(result.type, 'failed');
+    assert.match(result.error, /失效|no longer valid/);
+    assert.equal(fs.existsSync(sessionsPath(directory)), false);
+  });
+
+  it('refuses to sign in when the campus service cannot be reached', async () => {
+    const { plugin, directory } = await makePlugin(null, { apiBase: 'http://127.0.0.1:1/api' });
+    const result = await signIn(plugin, paste());
+    assert.equal(result.type, 'failed');
+    assert.match(result.error, /无法连接|Could not reach/);
+    assert.equal(fs.existsSync(sessionsPath(directory)), false);
+  });
+
+  it('writes nothing when the user cancels', async () => {
+    const { plugin, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const result = await signIn(plugin, paste(), AbortSignal.abort());
+    assert.equal(result.type, 'failed');
+    assert.equal(fs.existsSync(sessionsPath(directory)), false);
+  });
+});
+
+describe('4. loader', () => {
+  it('returns nothing when the account is not signed in', async () => {
+    const { plugin } = await makePlugin();
+    assert.deepEqual(await plugin.auth.loader(async () => null), {});
+    assert.deepEqual(await plugin.auth.loader(async () => ({ type: 'oauth', refresh: 'x' })), {});
+  });
+
+  it('marks the account expired when its session is not on this computer', async () => {
+    const { plugin } = await makePlugin();
+    await assert.rejects(
+      () => plugin.auth.loader(async () => ({ type: 'api', key: 'f'.repeat(32), metadata: {} })),
+      (error) => error.signIn === 'expired',
+    );
+  });
+
+  it('serves a signed-in account and forwards through the campus endpoint', async () => {
+    const { plugin, server, directory } = await makePlugin((record, res) => {
+      if (record.url.startsWith('/api/models')) return sendJson(res, 200, MODELS_PAYLOAD);
+      return sendJson(res, 200, { choices: [{ message: { content: 'hello' } }] });
+    });
+    const result = await signIn(plugin, paste());
+    const loaded = await plugin.auth.loader(async () => ({ type: 'api', key: result.key, metadata: result.metadata }));
+
+    assert.equal(loaded.apiKey, result.key);
+    assert.equal(loaded.baseURL, `${server.url}/api`);
+    assert.equal(typeof loaded.fetch, 'function');
+
+    const before = readSession(path.join(directory, 'ujn-web'), result.key).lastUsedAt;
+    const response = await loaded.fetch(`${loaded.baseURL}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'deepseek-v41-flash', messages: [{ role: 'user', content: 'hi' }] }),
+    });
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /hello/);
+    assert.equal(server.requests.at(-1).url, '/api/chat/completions?vpn-12-o2-chat.ujn.edu.cn');
+    assert.ok(readSession(path.join(directory, 'ujn-web'), result.key).lastUsedAt >= before);
+  });
+
+  it('honours the allowTools switch', async () => {
+    const { plugin, server } = await makePlugin(
+      (record, res) => sendJson(res, 200, MODELS_PAYLOAD),
+      {},
+      { magpie: { option: (_provider, key) => (key === 'allowTools' ? false : undefined) } },
+    );
+    const result = await signIn(plugin, paste());
+    const loaded = await plugin.auth.loader(async () => ({ type: 'api', key: result.key, metadata: result.metadata }));
+    const response = await loaded.fetch(`${loaded.baseURL}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'deepseek-v41-flash', messages: [{ role: 'user', content: 'hi' }], tools: [{ type: 'function' }] }),
+    });
+    assert.equal(response.status, 400);
+    assert.equal(server.requests.filter((request) => request.url.startsWith('/api/chat')).length, 0);
+  });
+
+  it('turns a dead session into a sign-in the host can see', async () => {
+    const { plugin } = await makePlugin((record, res) => {
+      if (record.url.startsWith('/api/models')) return sendJson(res, 200, MODELS_PAYLOAD);
+      return sendRedirect(res, '/login');
+    });
+    const result = await signIn(plugin, paste());
+    const loaded = await plugin.auth.loader(async () => ({ type: 'api', key: result.key, metadata: result.metadata }));
+    const response = await loaded.fetch(`${loaded.baseURL}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'deepseek-v41-flash', messages: [{ role: 'user', content: 'hi' }] }),
+    });
+    assert.equal(response.status, 401);
+    assert.equal(response.headers.get(SIGN_IN_HEADER), 'expired');
+  });
+});
+
+describe('5. models, usage and account identity', () => {
+  it('lists models for a signed-in account and keeps the old list otherwise', async () => {
+    const { plugin, server } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const result = await signIn(plugin, paste());
+    const auth = { type: 'api', key: result.key, metadata: result.metadata };
+
+    const listed = await plugin.provider.models({ models: { old: { id: 'old' } } }, { auth });
+    assert.deepEqual(Object.keys(listed), ['deepseek-v41-flash', '/models/Qwen3.8-Flash-Next', '1.Qwen3.5-27B']);
+
+    const previous = { models: { old: { id: 'old' } } };
+    assert.equal(await plugin.provider.models(previous, {}), previous.models);
+    assert.equal(await plugin.provider.models(previous, { auth: { type: 'api', key: 'e'.repeat(32) } }), previous.models);
+    assert.equal(server.requests.filter((request) => request.url.startsWith('/api/models')).length, 2);
+  });
+
+  it('marks the account expired when the listing is refused', async () => {
+    const { plugin } = await makePlugin((record, res, requests) => {
+      if (requests.length === 1) return sendJson(res, 200, MODELS_PAYLOAD);
+      return sendRedirect(res, '/login');
+    });
+    const result = await signIn(plugin, paste());
+    await assert.rejects(
+      () => plugin.provider.models({ models: {} }, { auth: { type: 'api', key: result.key }, refresh: true }),
+      (error) => error.signIn === 'expired',
+    );
+  });
+
+  it('shows an account card without any quota', async () => {
+    const { plugin } = await makePlugin((record, res) => {
+      if (record.url.startsWith('/api/models')) return sendJson(res, 200, MODELS_PAYLOAD);
+      return sendJson(res, 200, { name: '张三' });
+    });
+    const result = await signIn(plugin, paste());
+    const card = await plugin.auth.usage(async () => ({ type: 'api', key: result.key, metadata: result.metadata }));
+    assert.equal(card.user, '张三');
+    assert.equal(card.signIn, 'kept');
+    assert.deepEqual(card.windows, []);
+
+    const missing = await plugin.auth.usage(async () => ({ type: 'api', key: 'd'.repeat(32) }));
+    assert.equal(missing.signIn, 'expired');
+  });
+
+  it('treats two sign-ins of the same campus identity as one account', async () => {
+    const { plugin } = await makePlugin();
+    const a = { type: 'api', key: 'a'.repeat(32), metadata: { email: 'student-1' } };
+    const b = { type: 'api', key: 'b'.repeat(32), metadata: { email: 'student-1' } };
+    const c = { type: 'api', key: 'c'.repeat(32), metadata: { email: 'student-2' } };
+    assert.equal(plugin.auth.same(a, b), true);
+    assert.equal(plugin.auth.same(a, c), false);
+    assert.equal(plugin.auth.same(a, {}), false);
+  });
+
+  it('keeps a second account untouched when another one signs in again', async () => {
+    const { plugin, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const first = await signIn(plugin, paste());
+    const second = await signIn(plugin, makeCookie({ token: makeToken('student-2') }));
+    assert.notEqual(first.key, second.key);
+    const stored = listSessions(path.join(directory, 'ujn-web'));
+    assert.equal(stored.length, 2);
+    assert.deepEqual(stored.map((session) => session.identity).sort(), ['student-1', 'student-2']);
+  });
+});

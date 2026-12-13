@@ -1,0 +1,10 @@
+node_modules/
+.omp/
+.pi/
+*.tgz
+.runtime/
+.env
+.env.*
+*.db
+*.db-*
+.DS_Store
