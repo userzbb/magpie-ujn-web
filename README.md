@@ -28,14 +28,35 @@ magpie plugin add magpie-ujn-web
 magpie plugin add ./
 ```
 
-## 登录（手动，三步）
+## 登录（手动复制一条 Cookie 请求头）
 
-1. 在 Magpie 的 **Providers** 里找到 **UJN Web**，选择登录方式「用 Chrome 登录校园账号 / Sign in with your campus account in Chrome」。
+1. 在 Magpie 的 **Providers** 里找到 **UJN Web**，选择登录方式「用 Chrome 登录校园账号 / Sign in with your campus account in Chrome」。登录卡片上会显示与下面相同的步骤。
 2. 浏览器打开校园入口页面，照常完成统一身份认证（含验证码 / 二次验证）：
    `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/`
-3. 在该页面按 **F12** → **Network** → 筛选 **Fetch/XHR** → 任选一条发往 `.../api/...` 的请求 → **Headers → Request Headers → Cookie** → 复制**整段值**，粘贴回 Magpie 的输入框。
+3. 在**这个页面**里按 **F12**（macOS 按 **⌥⌘I**）打开开发者工具 → 切到 **Network（网络）** 面板 → 筛选 **Fetch/XHR** → **刷新页面**。列表里没有 `/api/` 请求时，先在页面里发一条消息再刷新。
+4. 点任意一条 URL 以 `https://webvpn.ujn.edu.cn/https/…/api/` 开头的请求（例如 `…/api/models`、`…/api/chat/completions`）→ **Headers（标头）** → **Request Headers（请求标头）**。
+5. 找到 **Cookie:** 这一行，复制**冒号后面的整段值**（一整行 `name=value; name=value; …`），粘贴回 Magpie 的输入框。
 
-整次登录限时 **10 分钟**；超时或取消后不会留下半成品账号，可以重新发起。
+   复制的是**这一整行**，不是其中某一个 Cookie，不是 Application › Cookies 面板里的单条值，也不是响应头里的 `Set-Cookie`。
+
+复制的内容必须**同时**包含这两项，缺一项会被拒绝，插件会告诉你是哪一项：
+
+| 名称 | 作用 | 样子 |
+|---|---|---|
+| `wengine_vpn_ticketwebvpn_ujn_edu_cn` | WebVPN 接入会话；缺了会被跳回登录页 | 一串随机字符 |
+| `token` | ChatUJN 的登录令牌；缺了会 403 `Not authenticated` | 以 `eyJ` 开头的长串 |
+
+如果 Cookie 这一行里没有 `token=`，改粘这个形式：
+
+```json
+{"cookie":"<Cookie 这一行的值>","token":"<token 的值>"}
+```
+
+注意：
+
+- 只复制**校园页面**的请求，不要复制其他网站的 Cookie。
+- 复制完**不要在浏览器里退出校园账号**：退出会让这份登录立刻失效。
+- 整次登录限时 **10 分钟**；超时或取消后不会留下半成品账号，可以重新发起。
 
 登录成功后会话会用一次真实请求（读取校园模型列表）验证；数据不完整、已失效或无法连接时，插件会说明缺哪一部分、如何重新获取，并且不创建账号。
 

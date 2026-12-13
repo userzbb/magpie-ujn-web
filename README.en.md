@@ -28,14 +28,35 @@ magpie plugin add magpie-ujn-web
 magpie plugin add ./
 ```
 
-## Sign in (manual, three steps)
+## Sign in (paste one Cookie request header by hand)
 
-1. In Magpie's **Providers**, find **UJN Web** and pick the sign-in method "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome".
+1. In Magpie's **Providers**, find **UJN Web** and pick the sign-in method "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome". The sign-in card shows the same steps as below.
 2. Your browser opens the campus entry page; complete the university single sign-on as usual (captcha / second factor included):
    `https://webvpn.ujn.edu.cn/https/77726476706e69737468656265737421f3ff40886925625e300d8db9d6562d/`
-3. On that page press **F12** → **Network** → filter **Fetch/XHR** → pick any request sent to `.../api/...` → **Headers → Request Headers → Cookie** → copy the **whole value** and paste it into Magpie's input box.
+3. On **that page** press **F12** (**⌥⌘I** on macOS) to open developer tools → switch to the **Network** panel → filter **Fetch/XHR** → **reload the page**. If no `/api/` request shows up, send a message on the page first, then reload.
+4. Click any request whose URL starts with `https://webvpn.ujn.edu.cn/https/…/api/` (for example `…/api/models` or `…/api/chat/completions`) → **Headers** → **Request Headers**.
+5. Find the **Cookie:** line and copy **everything after the colon** (one long line of `name=value; name=value; …`), then paste it into Magpie's input box.
 
-The whole sign-in is limited to **10 minutes**; on timeout or cancel no half-finished account is left behind and you can start over.
+   Copy **that whole line** — not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header.
+
+What you copy must contain **both** of these. If one is missing the paste is refused, and the plugin says which one:
+
+| Name | What it is for | Looks like |
+|---|---|---|
+| `wengine_vpn_ticketwebvpn_ujn_edu_cn` | the WebVPN access session; without it you are sent back to the login page | a random string |
+| `token` | the ChatUJN sign-in token; without it you get 403 `Not authenticated` | a long string starting with `eyJ` |
+
+If that Cookie line has no `token=`, paste this instead:
+
+```json
+{"cookie":"<the Cookie line's value>","token":"<the token's value>"}
+```
+
+Notes:
+
+- Copy it from a request of the **campus page** only, not from another site.
+- After copying, **do not sign out of the campus account in your browser**: signing out invalidates this sign-in at once.
+- The whole sign-in is limited to **10 minutes**; on timeout or cancel no half-finished account is left behind and you can start over.
 
 Before the account is created, the session is verified with a real request (reading the campus model list). If the pasted data is incomplete, already expired, or the campus service is unreachable, the plugin says which part is missing and how to get it again, and creates no account.
 

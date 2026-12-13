@@ -1,6 +1,15 @@
 import { PROVIDER_ID, PROVIDER_NAME, pluginIcon, resolveDataDir, settings } from './lib/settings.mjs';
 import { labelFields, t } from './lib/i18n.mjs';
-import { buildSession, identityFromToken, parsePaste, readSession, touchSession, writeSession } from './lib/session.mjs';
+import {
+  REQUIRED_COOKIE,
+  TOKEN_COOKIE,
+  buildSession,
+  identityFromToken,
+  parsePaste,
+  readSession,
+  touchSession,
+  writeSession,
+} from './lib/session.mjs';
 import { forward, verifySession } from './lib/upstream.mjs';
 import { listModels } from './lib/models.mjs';
 import { usageFor } from './lib/usage.mjs';
@@ -11,26 +20,33 @@ const NPM = '@ai-sdk/openai-compatible';
 const MAX_CONCURRENCY = 2;
 
 function instructions(entryURL) {
-  const steps = [
-    t(`1. Sign in on the campus page that just opened: ${entryURL}`, `1. 在刚打开的校园页面完成登录：${entryURL}`),
+  const lines = [
     t(
-      '2. Press F12 (⌥⌘I on macOS) to open developer tools, switch to the Network panel, filter Fetch/XHR and reload the page.',
-      '2. 按 F12（macOS 为 ⌥⌘I）打开开发者工具，切到 Network 面板，筛选 Fetch/XHR，然后刷新页面。',
+      `1. Sign in on the campus page that just opened, the way you normally do (captcha and second factor included): ${entryURL}`,
+      `1. 在刚打开的校园页面照常完成登录（含验证码 / 二次验证）：${entryURL}`,
     ),
     t(
-      '3. Click any request whose URL contains /api/ → Headers → Request Headers → copy the whole value of the Cookie line.',
-      '3. 点任意一条 URL 含 /api/ 的请求 → Headers → Request Headers → 复制 Cookie 这一行的整段值。',
+      '2. Press F12 (⌥⌘I on macOS) to open developer tools, switch to the Network panel, filter Fetch/XHR and reload the page. If no /api/ request shows up, send a message on the page first.',
+      '2. 按 F12（macOS 按 ⌥⌘I）打开开发者工具，切到 Network（网络）面板，筛选 Fetch/XHR，然后刷新页面；列表里没有 /api/ 请求时，先在页面里发一条消息。',
     ),
     t(
-      '4. Paste it below. Copy it from a request of the campus page only, not from another site.',
-      '4. 把它粘贴到下面的输入框。只复制校园页面的请求，不要复制其他站点的 Cookie。',
+      '3. Click any request whose URL starts with https://webvpn.ujn.edu.cn/https/…/api/ (for example …/api/models or …/api/chat/completions) → Headers → Request Headers.',
+      '3. 点任意一条 URL 以 https://webvpn.ujn.edu.cn/https/…/api/ 开头的请求（例如 …/api/models 或 …/api/chat/completions）→ Headers（标头）→ Request Headers（请求标头）。',
     ),
     t(
-      'The sign-in stays on this computer and is used only against the campus endpoint. You have 10 minutes.',
-      '登录状态只保存在本机，只用于访问校园接口。整次登录限时 10 分钟。',
+      `4. Under Request Headers find the Cookie: line and copy everything after the colon — the whole value, not one cookie of it and not the Set-Cookie response header — then paste it below. It is one long line of name=value; name=value; … and must contain both ${REQUIRED_COOKIE}= and ${TOKEN_COOKIE}= (a long token starting with eyJ). If one is missing, the plugin says which.`,
+      `4. 在 Request Headers（请求标头）里找到 Cookie: 这一行，复制冒号后面的整段值（不是其中某一个 Cookie，也不是响应头里的 Set-Cookie），粘贴到下面。这是一整行 name=value; name=value; …，必须同时包含 ${REQUIRED_COOKIE}= 和 ${TOKEN_COOKIE}=（一串以 eyJ 开头的长令牌）；缺哪个，插件会告诉你。`,
+    ),
+    t(
+      `5. If that Cookie line has no ${TOKEN_COOKIE}=, paste {"cookie":"<the Cookie value>","token":"<the token>"} instead.`,
+      `5. 如果 Cookie 这一行里没有 ${TOKEN_COOKIE}=，改粘 {"cookie":"<Cookie 的值>","token":"<token 的值>"}。`,
+    ),
+    t(
+      'Copy it from a request of the campus page only, not from another site, and do not sign out on the campus page afterwards: signing out invalidates this sign-in. It stays on this computer and is used only against the campus endpoint. You have 10 minutes.',
+      '只复制校园页面的请求，不要复制其他网站的 Cookie；复制后不要在校园页面退出登录，退出会让这份登录失效。登录状态只保存在本机，只用于访问校园接口。整次登录限时 10 分钟。',
     ),
   ];
-  return steps.join('\n');
+  return lines.join('\n');
 }
 
 function pasteError(parsed) {

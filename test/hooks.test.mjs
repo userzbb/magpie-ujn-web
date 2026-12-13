@@ -5,7 +5,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import UjnWebPlugin from '../index.mjs';
 import { SIGN_IN_HEADER } from '../lib/errors.mjs';
-import { listSessions, readSession } from '../lib/session.mjs';
+import { REQUIRED_COOKIE, listSessions, readSession } from '../lib/session.mjs';
 import {
   emptyStaticSelects,
   magpiePassesInputs,
@@ -98,6 +98,12 @@ describe('2. sign-in method shape', () => {
     assert.match(authorized.instructions, /Cookie/);
     assert.match(authorized.instructions, /Network/);
     assert.match(authorized.instructions, /10 分钟|10 minutes/);
+    assert.ok(authorized.instructions.includes(REQUIRED_COOKIE), 'names the campus session cookie to look for');
+    assert.match(authorized.instructions, /token=/);
+    assert.match(authorized.instructions, /\/api\/models/);
+    assert.match(authorized.instructions, /\{"cookie":/);
+    assert.match(authorized.instructions, /Set-Cookie/);
+    assert.match(authorized.instructions, /退出|sign out/i);
   });
 
   it('keeps the browser closed when openBrowser is off', async () => {
