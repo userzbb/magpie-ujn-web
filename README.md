@@ -29,19 +29,14 @@ magpie plugin add magpie-ujn-web
 magpie plugin add ./
 ```
 
-## 登录（两种方式，任选）
+## 登录（三个输入框，各粘一样）
 
-两种方式一样：先在自己的 Chrome 里登录校园账号，再从**一条**发往 `…/api/…` 的请求里取三样——它的 **Request URL**、**Cookie:** 冒号后面的整段值、以及（如果有）**Authorization: Bearer** 后面的那串。
-
-准备（两种方式共用）：
+先在自己的 Chrome 里登录校园账号，再从**一条**发往 `…/api/…` 的请求里取三样——它的 **Request URL**、**Cookie:** 冒号后面的整段值、以及（如果有）**Authorization: Bearer** 后面的那串。
 
 1. 打开 WebVPN 门户 `https://webvpn.ujn.edu.cn/`，照常完成统一身份认证（含验证码 / 二次验证），然后**从门户里打开 ChatUJN（校园对话应用）**，停在它的聊天页面。
 2. 在这个页面按 **F12**（macOS 按 **⌥⌘I**）→ **Network（网络）** → 筛选 **Fetch/XHR** → **刷新页面**（列表里没有 `/api/` 请求时，先在页面里发一条消息再刷新）。
 3. 点一条 URL 以 `https://webvpn.ujn.edu.cn/https/…/api/` 开头的请求（例如 `…/api/models`、`…/api/chat/completions`）→ **Headers（标头）** → **Request Headers（请求标头）**。
-
-### 方式一：分步填写（推荐）
-
-在 Magpie 的 **Providers → UJN Web** 里选「分步填写：URL、Cookie、令牌」，三个输入框各粘一样，**顺序随意**：
+4. 在 Magpie 的 **Providers → UJN Web** 里选「用 Chrome 登录校园账号」，三个输入框各粘一样，**顺序随意**：
 
 | 输入框 | 粘什么 |
 |---|---|
@@ -49,17 +44,7 @@ magpie plugin add ./
 | ② Cookie | `Cookie:` 这一行**冒号后面的整段值**（一整行 `name=value; name=value; …`）。不是其中某一个 Cookie，不是 Application › Cookies 面板里的单条值，也不是响应头里的 `Set-Cookie` |
 | ③ 令牌 | `Authorization: Bearer` 后面的那串（以 `eyJ` 开头）；Cookie 里已有 `token=` 时留空 |
 
-每个框的说明里写了同样的内容；填错时框会当场提示（例如 URL 不是校园 WebVPN 的、路径里没有 `/api/`、或少了查询标记）。
-
-### 方式二：粘贴一行（插件自动打开校园页面）
-
-选「粘贴一行登录（自动打开校园页面）」，插件会打开门户并显示步骤。把三样写进输入框，**合成一行，中间各敲一个空格**：
-
-```
-<Request URL> <Cookie 的整段值> <Authorization: Bearer …>
-```
-
-输入框只有一行（回车就是提交），所以要写在同一行；空格别省，没有空格时插件认不出 URL 在哪结束，会直接告诉你。也可以用 JSON 一次粘完：`{"url":"<URL>","cookie":"<Cookie 的值>","token":"<令牌>"}`。
+每个框的说明里写了同样的内容；填错时框会当场提示（例如 URL 不是校园 WebVPN 的、路径里没有 `/api/`、或少了查询标记）。Cookie 与令牌是密码框，宿主不会把它们写进账号信息。
 
 URL 必须是校园 WebVPN 地址（`https://webvpn.ujn.edu.cn` 开头）、路径里含 `/api/`、并且带一个查询标记（形如 `?vpn-…`）。插件只接受这样的 URL，换别的地址会被拒绝，校园会话不会被发到别处。插件自己不保存任何校园地址：上游（base URL 与查询标记）就来自你粘贴的这条 URL。
 
@@ -70,11 +55,7 @@ URL 里没有令牌——它只在下面两处之一。复制的内容必须包�
 | `wengine_vpn_ticketwebvpn_ujn_edu_cn` | WebVPN 接入会话（在 Cookie 里）；缺了会被跳回登录页 | 一串随机字符 |
 | `token` | ChatUJN 登录令牌；缺了会 403 `Not authenticated`。在 **Cookie** 里是 `token=…`，也可能是请求头 **`Authorization: Bearer …`** | 以 `eyJ` 开头的长串 |
 
-令牌不在 Cookie 里时（不少 `/api/` 请求就是这样）：把那条请求的 **`Authorization: Bearer …` 整行**也粘上，或只粘 `Bearer` 后面那串，或在 DevTools → **Application › Cookies** 里找 `token` 的值，改粘下面这个形式：
-
-```json
-{"url":"<这条请求的 URL>","cookie":"<Cookie 这一行的值>","token":"<token 的值>"}
-```
+令牌不在 Cookie 里时（不少 `/api/` 请求就是这样）：把 `Bearer` 后面那串粘进第 ③ 个框；实在找不到那一行，就在 DevTools → **Application › Cookies** 里找 `token`，把它的值粘进第 ③ 个框。
 
 注意：
 
@@ -107,7 +88,6 @@ magpie plugin options magpie-ujn-web '{"requestTimeoutMs":570000}'
 | `contextLimit` | number | `262144` | 上游未给 `max_model_len` 时的上下文长度 |
 | `outputLimit` | number | `8192` | 输出上限 |
 | `modelCacheMs` | number | `600000` | 模型列表缓存时长 |
-| `openBrowser` | boolean | `true` | `false` 时登录指引不打开浏览器（`url` 为空串） |
 
 未知键会在启动时直接报错。
 

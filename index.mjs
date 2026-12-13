@@ -1,15 +1,6 @@
 import { PROVIDER_ID, PROVIDER_NAME, pluginIcon, resolveDataDir, settings } from './lib/settings.mjs';
 import { labelFields, messageFields, setHostLocale, t } from './lib/i18n.mjs';
-import {
-  REQUIRED_COOKIE,
-  TOKEN_COOKIE,
-  buildSession,
-  identityFromToken,
-  parsePaste,
-  readSession,
-  touchSession,
-  writeSession,
-} from './lib/session.mjs';
+import { buildSession, identityFromToken, parsePaste, readSession, touchSession, writeSession } from './lib/session.mjs';
 import { forward, verifySession } from './lib/upstream.mjs';
 import { listModels } from './lib/models.mjs';
 import { usageFor } from './lib/usage.mjs';
@@ -19,35 +10,6 @@ import { CATEGORY, expiredError } from './lib/errors.mjs';
 const NPM = '@ai-sdk/openai-compatible';
 const MAX_CONCURRENCY = 2;
 
-function instructions(entryURL, origin) {
-  const lines = [
-    t(
-      `1. Sign in on the WebVPN page that just opened, the way you normally do (captcha and second factor included): ${entryURL} — then open the ChatUJN app from the portal and stay on its chat page.`,
-      `1. 在刚打开的 WebVPN 页面照常完成登录（含验证码 / 二次验证）：${entryURL}；登录后从门户里打开 ChatUJN（校园对话应用），停在它的聊天页面。`,
-    ),
-    t(
-      '2. Press F12 (⌥⌘I on macOS) to open developer tools, switch to the Network panel, filter Fetch/XHR and reload the page. If no /api/ request shows up, send a message on the page first.',
-      '2. 按 F12（macOS 按 ⌥⌘I）打开开发者工具，切到 Network（网络）面板，筛选 Fetch/XHR，然后刷新页面；列表里没有 /api/ 请求时，先在页面里发一条消息。',
-    ),
-    t(
-      `3. Click a request whose URL starts with ${origin}/https/…/api/ (for example …/api/models or …/api/chat/completions), then open Headers → Request Headers.`,
-      `3. 点一条 URL 以 ${origin}/https/…/api/ 开头的请求（例如 …/api/models 或 …/api/chat/completions），再打开 Headers（标头）→ Request Headers（请求标头）。`,
-    ),
-    t(
-      `4. From that one request copy these into the box below, on one line, a single space between them: its URL (Request URL at the top of Headers, or right-click the request → Copy → Copy URL); everything after "Cookie: " in Request Headers — the whole value, not one cookie of it and not the Set-Cookie response header; and the Authorization: Bearer … line when the request has one.`,
-      `4. 从这一条请求里复制下面几样，写进输入框，合成一行，中间各敲一个空格：它的 URL（Headers 最上方的 Request URL，或右键该请求 → Copy → Copy URL）；Request Headers 里 Cookie: 这一行冒号后面的整段值（不是其中某一个 Cookie，也不是响应头里的 Set-Cookie）；以及这条请求有 Authorization: Bearer … 那一行时，把那一行也粘上。`,
-    ),
-    t(
-      `5. The Cookie value must contain ${REQUIRED_COOKIE}= (the campus session). The sign-in token is a long string starting with eyJ, sent either as ${TOKEN_COOKIE}= in the Cookie or as the request header Authorization: Bearer …; one of the two is enough, and the plugin says when neither is there. When it is not in the Cookie, paste that Authorization line too, or just the string after Bearer, or {"url":"<the URL>","cookie":"<the Cookie value>","token":"<the token>"}.`,
-      `5. Cookie 的值必须包含 ${REQUIRED_COOKIE}=（校园接入会话）。登录令牌是一串以 eyJ 开头的长串，要么是 Cookie 里的 ${TOKEN_COOKIE}=，要么是请求头 Authorization: Bearer …，两处有一处即可；两处都没有时插件会告诉你。令牌不在 Cookie 里时，把那一行 Authorization 也粘上，或只粘 Bearer 后面那串，或改粘 {"url":"<URL>","cookie":"<Cookie 的值>","token":"<令牌>"}。`,
-    ),
-    t(
-      'Copy it from a request of the campus page only, not from another site, and do not sign out on the campus page afterwards: signing out invalidates this sign-in. It stays on this computer and is used only against the campus endpoint. You have 10 minutes.',
-      '只复制校园页面的请求，不要复制其他网站的 Cookie；复制后不要在校园页面退出登录，退出会让这份登录失效。登录状态只保存在本机，只用于访问校园接口。整次登录限时 10 分钟。',
-    ),
-  ];
-  return lines.join('\n');
-}
 
 /** The three fields of the step-by-step sign-in: one per thing the user copies. */
 function signInPrompts(opts) {
@@ -56,8 +18,8 @@ function signInPrompts(opts) {
       type: 'text',
       key: 'requestUrl',
       ...messageFields(
-        `1. In your own Chrome open ${opts.entryURL}, sign in, open the ChatUJN app, press F12 (⌥⌘I on macOS) → Network → Fetch/XHR → reload, click a request whose URL contains /api/ (…/api/models or …/api/chat/completions) and paste its Request URL here.`,
-        `1. 在自己的 Chrome 打开 ${opts.entryURL} 登录并进入 ChatUJN 应用，按 F12（macOS 按 ⌥⌘I）→ Network → Fetch/XHR → 刷新，点一条 URL 含 /api/ 的请求（…/api/models 或 …/api/chat/completions），把它的 Request URL 粘到这里。`,
+        `1. In your own Chrome open ${opts.entryURL}, sign in, open the ChatUJN app, press F12 (⌥⌘I on macOS) → Network → Fetch/XHR → reload, click a request whose URL contains /api/ (…/api/models or …/api/chat/completions) and paste its Request URL here. The sign-in stays on this computer and is used only against the campus endpoint; you have 10 minutes.`,
+        `1. 在自己的 Chrome 打开 ${opts.entryURL} 登录并进入 ChatUJN 应用，按 F12（macOS 按 ⌥⌘I）→ Network → Fetch/XHR → 刷新，点一条 URL 含 /api/ 的请求（…/api/models 或 …/api/chat/completions），把它的 Request URL 粘到这里。登录状态只保存在本机，只用于访问校园接口；整次登录限时 10 分钟。`,
       ),
       placeholder: `${opts.webvpnOrigin}/https/…/api/models?vpn-…`,
       validate: (value) => {
@@ -71,8 +33,8 @@ function signInPrompts(opts) {
       type: 'password',
       key: 'cookie',
       ...messageFields(
-        '2. From that same request: Headers → Request Headers → everything after "Cookie: " — the whole value, not one cookie of it and not the Set-Cookie response header.',
-        '2. 同一条请求：Headers → Request Headers → Cookie: 冒号后面的整段值——不是其中某一个 Cookie，也不是响应头里的 Set-Cookie。',
+        '2. From that same request: Headers → Request Headers → everything after "Cookie: " — the whole value, not one cookie of it and not the Set-Cookie response header. Do not sign out of the campus account in the browser afterwards: signing out invalidates this sign-in.',
+        '2. 同一条请求：Headers → Request Headers → Cookie: 冒号后面的整段值——不是其中某一个 Cookie，也不是响应头里的 Set-Cookie。复制后不要在浏览器里退出校园账号，退出会让这份登录失效。',
       ),
       validate: (value) =>
         String(value ?? '').trim() === '' ? t('Paste the Cookie value.', '请粘贴 Cookie 的值。') : undefined,
@@ -267,7 +229,7 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
       methods: [
         {
           type: 'oauth',
-          ...labelFields('Sign in step by step: URL, Cookie, token', '分步填写：URL、Cookie、令牌'),
+          ...labelFields('Sign in with your campus account in Chrome', '用 Chrome 登录校园账号'),
           prompts: signInPrompts(opts),
           async authorize(inputs = {}) {
             return {
@@ -278,21 +240,6 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
               async callback(_code, { signal } = {}) {
                 const given = [inputs.requestUrl, inputs.cookie, inputs.token].filter(Boolean).join(' ');
                 return signIn(given, signal);
-              },
-            };
-          },
-        },
-        {
-          type: 'oauth',
-          ...labelFields('Sign in with one pasted line (opens the campus page)', '粘贴一行登录（自动打开校园页面）'),
-          async authorize() {
-            return {
-              url: opts.openBrowser ? opts.entryURL : '',
-              instructions: instructions(opts.entryURL, opts.webvpnOrigin),
-              method: 'code',
-              opened: false,
-              async callback(code, { signal } = {}) {
-                return signIn(code, signal);
               },
             };
           },

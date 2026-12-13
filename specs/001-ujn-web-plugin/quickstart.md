@@ -34,10 +34,9 @@ magpie plugin add magpie-ujn-web                    # npm 发布后
 
 ## 3. 登录（用户视角，逐步）
 
-准备（两种方式共用）：浏览器打开 `https://webvpn.ujn.edu.cn/` 完成统一身份认证 → 从门户打开 ChatUJN 应用 → F12 → **Network** → 筛选 **Fetch/XHR** → 刷新 → 点一条发往 `.../api/...` 的请求 → **Headers → Request Headers**。
+准备：浏览器打开 `https://webvpn.ujn.edu.cn/` 完成统一身份认证 → 从门户打开 ChatUJN 应用 → F12 → **Network** → 筛选 **Fetch/XHR** → 刷新 → 点一条发往 `.../api/...` 的请求 → **Headers → Request Headers**。
 
-- **方式一（分步填写，推荐）**：Providers → UJN Web → 选「分步填写：URL、Cookie、令牌」，三个框分别粘 **Request URL**、**Cookie** 冒号后的整段值、**`Authorization: Bearer` 后面的令牌**（Cookie 里有 `token=` 可留空），顺序随意。
-- **方式二（粘贴一行）**：选「粘贴一行登录（自动打开校园页面）」，粘 `<URL> <空格> <Cookie 的值> <空格> <Authorization: Bearer …>`，或 `{"url":"…","cookie":"…","token":"…"}`。
+在 Providers → UJN Web 里选「用 Chrome 登录校园账号」，三个框分别粘 **Request URL**、**Cookie** 冒号后的整段值、**`Authorization: Bearer` 后面的令牌**（Cookie 里有 `token=` 可留空），顺序随意。
 
 整次登录限时 10 分钟。
 

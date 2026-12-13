@@ -44,14 +44,19 @@ auth: {
   type: 'oauth',
   label: 'Sign in with your campus account in Chrome',
   labels: { zh: '用 Chrome 登录校园账号' },
-  async authorize(inputs, { signal }) {
+  prompts: [
+    { type: 'text',     key: 'requestUrl', message, messages: { zh }, placeholder, validate },  // ① 请求 URL
+    { type: 'password', key: 'cookie',     message, messages: { zh }, validate },               // ② Cookie 整段值
+    { type: 'password', key: 'token',      optional: true, message, messages: { zh } },         // ③ 令牌，可留空
+  ],
+  async authorize(inputs = {}, { signal }) {
     return {
-      url: ENTRY_URL,            // 校园入口页面；宿主在浏览器中打开
-      instructions: steps,       // 中英双语分步指引（纯文本）
-      method: 'code',            // 宿主显示粘贴框，粘贴内容原样交给 callback
+      url: '',                    // 页面由用户照第一个字段的说明自己打开
+      instructions: '',
+      method: 'auto',             // 没有粘贴框；宿主直接调用 callback
       opened: false,
-      async callback(code, { signal }) {
-        // 解析 → 校验 → 真实请求验证 → 写会话文件
+      async callback(_code, { signal }) {
+        // 三个字段拼成一行交给解析器 → 校验 → 真实请求验证 → 写会话文件
         return { type: 'success', key: sessionId, metadata: { baseURL, email: identity, hostQuery } };
         // 或 { type: 'failed', error: '≤500 字符的中/英文原因' }
       }
@@ -63,8 +68,8 @@ auth: {
 约束：
 - `authorize` ≤ 60 s；`callback` ≤ 120 s；整次登录 ≤ 10 min（超时后宿主放弃，`signal` abort，插件不得留下半成品）。
 - `callback` 返回值必须含 `key`（保存为 `type:'api'`）或 `refresh`（保存为 `type:'oauth'`）；两者皆无 → 宿主报 "gave nothing to keep"。
-- 无 `prompts`（不需要额外问答）；因此 `authorize` 的 `inputs` 为 `undefined`。
-- 粘贴格式见 [session-store.md](./session-store.md)。
+- 三个 `prompts` 各带中英 `message`/`messages`；`requestUrl` 与 `cookie` 的 `validate` 当场校验（校园 WebVPN 源、路径含 `/api/`、唯一 query 标记；Cookie 非空）。Cookie 与令牌是 `password` 字段，宿主不把它们写进 metadata。
+- 字段内容格式见 [session-store.md](./session-store.md)。
 
 ### 2.2 `loader(getAuth, provider)`
 
@@ -125,7 +130,6 @@ provider: {
 | `contextLimit` | number | `262144` | 上游未给 `max_model_len` 时的上下文长度 |
 | `outputLimit` | number | `8192` | 输出上限 |
 | `modelCacheMs` | number | `600000` | 模型列表缓存时长 |
-| `openBrowser` | boolean | `true` | `false` 时 `url` 返回空串（宿主不打开浏览器） |
 
 未知键 → 启动即抛错（与 magpie-gemini-web 的 `settings()` 一致）。
 
