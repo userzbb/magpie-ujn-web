@@ -45,9 +45,9 @@ async function makePlugin(handler, options = {}, input = {}) {
 
 const sessionsPath = (directory) => path.join(directory, 'ujn-web', 'sessions');
 
-/** What a user pastes: the request URL and that request's Cookie header, one per line. */
+/** What a user pastes into the host's one-line box: the request URL, a space, that request's Cookie header. */
 const paste = (origin, cookie = makeCookie({ token: makeToken('student-1') })) =>
-  [`${origin}/api/models?${HOST_QUERY}`, cookie].join('\n');
+  `${origin}/api/models?${HOST_QUERY} ${cookie}`;
 
 async function signIn(plugin, code, signal) {
   const method = plugin.auth.methods[0];
@@ -149,6 +149,14 @@ describe('3. signing in', () => {
     assert.equal(session.hostQuery, HOST_QUERY);
     assert.equal(server.requests[0].url, `/api/models?${HOST_QUERY}`);
     assert.equal(server.requests[0].headers.authorization, `Bearer ${makeToken('student-1')}`);
+  });
+
+  it('signs in from a paste glued on one line', async () => {
+    const { plugin, server } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const glued = `${server.url}/api/models?${HOST_QUERY}${makeCookie({ token: makeToken('student-1') })}`;
+    const result = await signIn(plugin, glued);
+    assert.equal(result.type, 'success');
+    assert.equal(storedSignIn(result).metadata.baseURL, `${server.url}/api`);
   });
 
   it('refuses incomplete data without storing anything', async () => {

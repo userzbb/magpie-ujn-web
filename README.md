@@ -38,10 +38,13 @@ magpie plugin add ./
    登录后**从门户里打开 ChatUJN（校园对话应用）**，停在它的聊天页面——后面要复制的请求就来自这个页面。
 3. 在**这个页面**里按 **F12**（macOS 按 **⌥⌘I**）打开开发者工具 → 切到 **Network（网络）** 面板 → 筛选 **Fetch/XHR** → **刷新页面**。列表里没有 `/api/` 请求时，先在页面里发一条消息再刷新。
 4. 点任意一条 URL 以 `https://webvpn.ujn.edu.cn/https/…/api/` 开头的请求（例如 `…/api/models`、`…/api/chat/completions`）→ **Headers（标头）** → **Request Headers（请求标头）**。
-5. 复制**两样**，一起粘贴回 Magpie 的输入框（一行一个，顺序随意）：
+5. 复制**两样**，粘进 Magpie 的输入框，**合成一行**：
 
-   - 这条请求的 **URL**（Headers 最上方的 **Request URL**，或右键该请求 → Copy → Copy URL）；
-   - **Cookie:** 这一行**冒号后面的整段值**（一整行 `name=value; name=value; …`）。复制的是这一整行，不是其中某一个 Cookie，不是 Application › Cookies 面板里的单条值，也不是响应头里的 `Set-Cookie`。
+   - 先粘这条请求的 **URL**（Headers 最上方的 **Request URL**，或右键该请求 → Copy → Copy URL）；
+   - 敲**一个空格**；
+   - 再粘 **Cookie:** 这一行**冒号后面的整段值**（一整行 `name=value; name=value; …`）。复制的是这一整行，不是其中某一个 Cookie，不是 Application › Cookies 面板里的单条值，也不是响应头里的 `Set-Cookie`。
+
+   输入框只有一行（回车就是提交），所以两样必须写在同一行。中间那个空格别省：没有空格时插件认不出 URL 在哪结束，会直接告诉你。
 
    URL 必须是校园 WebVPN 地址（`https://webvpn.ujn.edu.cn` 开头）、路径里含 `/api/`、并且带一个查询标记（形如 `?vpn-…`）。插件只接受这样的 URL，换别的地址会被拒绝，校园会话不会被发到别处。插件自己不保存任何校园地址：上游（base URL 与查询标记）就来自你粘贴的这条 URL。
 
@@ -52,7 +55,7 @@ magpie plugin add ./
 | `wengine_vpn_ticketwebvpn_ujn_edu_cn` | WebVPN 接入会话；缺了会被跳回登录页 | 一串随机字符 |
 | `token` | ChatUJN 的登录令牌；缺了会 403 `Not authenticated` | 以 `eyJ` 开头的长串 |
 
-也可以用 JSON 一次粘完（Cookie 里有 `token=` 时可以省略 `token`）：
+如果这条请求的 Cookie 里没有 `token=`（有些 `/api/` 请求不带），在 DevTools → **Application › Cookies** 里找到 `token`，复制它的值，改粘下面这个形式（也可以把 token 的值单独粘在 Cookie 后面，用空格隔开）。Cookie 里已有 `token=` 时可以省略 `token`：
 
 ```json
 {"url":"<这条请求的 URL>","cookie":"<Cookie 这一行的值>","token":"<token 的值>"}

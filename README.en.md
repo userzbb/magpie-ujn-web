@@ -38,10 +38,13 @@ magpie plugin add ./
    Then **open the ChatUJN app from the portal** and stay on its chat page — the request you copy next comes from that page.
 3. On **that page** press **F12** (**⌥⌘I** on macOS) to open developer tools → switch to the **Network** panel → filter **Fetch/XHR** → **reload the page**. If no `/api/` request shows up, send a message on the page first, then reload.
 4. Click any request whose URL starts with `https://webvpn.ujn.edu.cn/https/…/api/` (for example `…/api/models` or `…/api/chat/completions`) → **Headers** → **Request Headers**.
-5. Copy **two things** and paste both into Magpie's input box, one per line, in either order:
+5. Copy **two things** into Magpie's input box, **on one line**:
 
-   - this request's **URL** (**Request URL** at the top of Headers, or right-click the request → Copy → Copy URL);
-   - **everything after the colon** of the **Cookie:** line (one long line of `name=value; name=value; …`). Copy that whole line — not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header.
+   - first this request's **URL** (**Request URL** at the top of Headers, or right-click the request → Copy → Copy URL);
+   - then **one space**;
+   - then **everything after the colon** of the **Cookie:** line (one long line of `name=value; name=value; …`). Copy that whole line — not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header.
+
+   The box is a single line (Enter submits it), so both go on the same line. Keep that space: without it the plugin cannot tell where the URL ends, and it says so.
 
    The URL must be on the campus WebVPN (it starts with `https://webvpn.ujn.edu.cn`), contain `/api/` in its path and carry one query marker (like `?vpn-…`). The plugin accepts nothing else, so the campus session is never sent anywhere else. The plugin stores no campus address of its own: the upstream (base URL and query marker) comes from the URL you paste.
 
@@ -52,7 +55,7 @@ What you copy must contain **both** of these. If one is missing the paste is ref
 | `wengine_vpn_ticketwebvpn_ujn_edu_cn` | the WebVPN access session; without it you are sent back to the login page | a random string |
 | `token` | the ChatUJN sign-in token; without it you get 403 `Not authenticated` | a long string starting with `eyJ` |
 
-You can also paste it as JSON in one go (`token` may be left out when the Cookie carries it):
+If that request's Cookie has no `token=` (some `/api/` requests do not carry it), find `token` under DevTools → **Application › Cookies**, copy its value and paste the form below instead (you can also paste the token's value alone after the Cookie, separated by a space). `token` may be left out when the Cookie carries it:
 
 ```json
 {"url":"<the request's URL>","cookie":"<the Cookie line's value>","token":"<the token's value>"}

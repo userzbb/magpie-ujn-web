@@ -30,16 +30,16 @@ function instructions(entryURL, origin) {
       '2. 按 F12（macOS 按 ⌥⌘I）打开开发者工具，切到 Network（网络）面板，筛选 Fetch/XHR，然后刷新页面；列表里没有 /api/ 请求时，先在页面里发一条消息。',
     ),
     t(
-      `3. Click any request whose URL starts with ${origin}/https/…/api/ (for example …/api/models or …/api/chat/completions) → Headers → Request Headers.`,
-      `3. 点任意一条 URL 以 ${origin}/https/…/api/ 开头的请求（例如 …/api/models 或 …/api/chat/completions）→ Headers（标头）→ Request Headers（请求标头）。`,
+      `3. Click a request whose URL starts with ${origin}/https/…/api/ — …/api/models and …/api/chat/completions carry the token, other /api/ requests may not — then open Headers → Request Headers.`,
+      `3. 点一条 URL 以 ${origin}/https/…/api/ 开头的请求——…/api/models、…/api/chat/completions 的 Cookie 里带 token，其他 /api/ 请求可能没有——再打开 Headers（标头）→ Request Headers（请求标头）。`,
     ),
     t(
-      `4. Copy two things and paste both below, one per line: this request's URL (Request URL at the top of Headers, or right-click the request → Copy → Copy URL), and everything after "Cookie: " in Request Headers — the whole value, not one cookie of it and not the Set-Cookie response header.`,
-      `4. 复制两样，一起粘贴到下面（一行一个）：这条请求的 URL（Headers 最上方的 Request URL，或右键该请求 → Copy → Copy URL）；以及 Request Headers 里 Cookie: 这一行冒号后面的整段值（不是其中某一个 Cookie，也不是响应头里的 Set-Cookie）。`,
+      `4. Put two things into the box below, on one line: this request's URL (Request URL at the top of Headers, or right-click the request → Copy → Copy URL), then a space, then everything after "Cookie: " in Request Headers — the whole value, not one cookie of it and not the Set-Cookie response header.`,
+      `4. 把两样写进下面的输入框，合成一行：先是这条请求的 URL（Headers 最上方的 Request URL，或右键该请求 → Copy → Copy URL），敲一个空格，再是 Request Headers 里 Cookie: 这一行冒号后面的整段值（不是其中某一个 Cookie，也不是响应头里的 Set-Cookie）。`,
     ),
     t(
-      `5. That Cookie value must contain both ${REQUIRED_COOKIE}= and ${TOKEN_COOKIE}= (a long token starting with eyJ); if one is missing, the plugin says which. If it has no ${TOKEN_COOKIE}=, paste {"url":"<the URL>","cookie":"<the Cookie value>","token":"<the token>"} instead.`,
-      `5. Cookie 的值必须同时包含 ${REQUIRED_COOKIE}= 和 ${TOKEN_COOKIE}=（一串以 eyJ 开头的长令牌）；缺哪个，插件会告诉你。如果里面没有 ${TOKEN_COOKIE}=，改粘 {"url":"<URL>","cookie":"<Cookie 的值>","token":"<token 的值>"}。`,
+      `5. That Cookie value must contain both ${REQUIRED_COOKIE}= and ${TOKEN_COOKIE}= (a long token starting with eyJ); if one is missing, the plugin says which. If it has no ${TOKEN_COOKIE}=, copy the token's value from DevTools › Application › Cookies and paste {"url":"<the URL>","cookie":"<the Cookie value>","token":"<the token>"} — or paste the token's value alone after the Cookie.`,
+      `5. Cookie 的值必须同时包含 ${REQUIRED_COOKIE}= 和 ${TOKEN_COOKIE}=（一串以 eyJ 开头的长令牌）；缺哪个，插件会告诉你。如果里面没有 ${TOKEN_COOKIE}=，在 DevTools › Application › Cookies 里复制 token 的值，改粘 {"url":"<URL>","cookie":"<Cookie 的值>","token":"<token 的值>"}——也可以把 token 的值单独粘在 Cookie 后面。`,
     ),
     t(
       'Copy it from a request of the campus page only, not from another site, and do not sign out on the campus page afterwards: signing out invalidates this sign-in. It stays on this computer and is used only against the campus endpoint. You have 10 minutes.',
@@ -54,8 +54,14 @@ function pasteError(parsed) {
     const reason = parsed.detail?.reason;
     if (reason === 'missing') {
       return t(
-        'The request URL is missing. Paste the URL of the request you copied the Cookie from together with the Cookie value, one per line.',
-        '缺少请求的 URL。请把复制 Cookie 的那条请求的 URL 和 Cookie 的值一起粘贴，一行一个。',
+        'The request URL is missing. Paste the URL of the request you copied the Cookie from, then a space, then the Cookie value.',
+        '缺少请求的 URL。请先粘复制 Cookie 的那条请求的 URL，敲一个空格，再粘 Cookie 的值。',
+      );
+    }
+    if (reason === 'glued') {
+      return t(
+        'The URL and the Cookie ran together with nothing between them. Type a space after the URL, then paste the Cookie (or paste {"url":"…","cookie":"…"}).',
+        'URL 和 Cookie 粘在一起了，中间没有空格。请在 URL 后面敲一个空格再粘 Cookie（或改粘 {"url":"…","cookie":"…"}）。',
       );
     }
     if (reason === 'origin') {
@@ -95,8 +101,8 @@ function pasteError(parsed) {
     if (missing.includes('app_token')) {
       parts.push(
         t(
-          'the app sign-in token (token) is missing — finish signing in first, or paste {"url":"…","cookie":"…","token":"…"}',
-          '缺少应用登录令牌（token）——请先完成页面登录，或改用 {"url":"…","cookie":"…","token":"…"} 形式粘贴',
+          'the app sign-in token (token) is missing — copy a request to …/api/models or …/api/chat/completions, or copy the token from DevTools › Application › Cookies and paste {"url":"…","cookie":"…","token":"…"}',
+          '缺少应用登录令牌（token）——请换一条 …/api/models 或 …/api/chat/completions 的请求，或在 DevTools › Application › Cookies 里复制 token 的值，改粘 {"url":"…","cookie":"…","token":"…"}',
         ),
       );
     }
