@@ -34,7 +34,7 @@ description: "Task list for the UJN Web Magpie plugin"
 - [x] T004 [P] 创建 `jsconfig.json`（仅用于 IDE 导航，不做 TS 编译，`checkJs` 关闭）
 - [x] T005 [P] 创建 `docs/logo.svg`，并把其 base64 data URI 写入 `package.json` 的 `magpie.icon`（必须以 `data:image/` 开头且 ≤ 1 MB）
 - [x] T006 [P] 创建 `.github/workflows/test.yml`：`push`(main) + `pull_request`；矩阵 `os: [ubuntu-24.04, macos-15, windows-2025]` × `node: ['22', '24']`；步骤 `npm run check` → `npm test` → `npm pack --dry-run`；`git config --global core.autocrlf false`
-- [ ] T007 初始化 git 仓库并关联用户在自己 GitHub 创建的远程仓库（仓库名由用户确认；契约与 registry 条目暂按 `userzbb/magpie-ujn-web` / npm 包名 `magpie-ujn-web`，确认后全局替换）
+- [x] T007 初始化 git 仓库并关联用户在自己 GitHub 创建的远程仓库（`https://github.com/userzbb/magpie-ujn-web`，包名 `magpie-ujn-web`；`package.json` 的 `repository` 与 `contracts/registry-entry.json` 的 `icon` 已指向该仓库）
 
 ---
 
