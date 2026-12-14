@@ -40,7 +40,7 @@ magpie plugin add ./
 
 | 输入框 | 粘什么 |
 |---|---|
-| ① Request URL | 这条请求的 URL（Headers 最上方的 **Request URL**，或右键该请求 → Copy → Copy URL） |
+| ① Request URL | 这条请求的 URL（Headers 最上方的 **Request URL**，或右键该请求 → Copy → Copy URL）。同一账号重新登录时可留空：地址对所有人固定，插件沿用本机记住的那份 |
 | ② Cookie | `Cookie:` 这一行**冒号后面的整段值**（一整行 `name=value; name=value; …`）。不是其中某一个 Cookie，不是 Application › Cookies 面板里的单条值，也不是响应头里的 `Set-Cookie` |
 | ③ 令牌 | `Authorization: Bearer` 后面的那串（以 `eyJ` 开头）；Cookie 里已有 `token=` 时留空。同一账号重新登录时也可留空：令牌对每个账号固定不变，插件会沿用本机保存的那份，只更新 Cookie |
 

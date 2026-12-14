@@ -40,7 +40,7 @@ In Magpie's **Providers → UJN Web** pick "用 Chrome 登录校园账号 / Sign
 
 | Field | What to paste |
 |---|---|
-| ① Request URL | the request's URL (**Request URL** at the top of Headers, or right-click the request → Copy → Copy URL) |
+| ① Request URL | the request's URL (**Request URL** at the top of Headers, or right-click the request → Copy → Copy URL). Can be left blank when signing in to an account again: the address is the same for everyone, so the plugin reuses the saved one |
 | ② Cookie | **everything after the colon** of the **Cookie:** line (one long line of `name=value; name=value; …`). Not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header |
 | ③ Token | the string after `Authorization: Bearer` (a long value starting with `eyJ`); leave blank when the Cookie already has `token=` — or when signing in to an account again, since an account's token does not change and the plugin reuses the saved one while updating the Cookie |
 

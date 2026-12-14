@@ -146,7 +146,7 @@ describe('2. the sign-in method', () => {
 
     assert.equal(url.validate(urlOf), undefined);
     assert.equal(url.validate(` ${urlOf} `), undefined);
-    assert.match(url.validate(''), /Request URL/);
+    assert.equal(url.validate(''), undefined, 'blank is allowed: a re-sign-in reuses the saved address');
     assert.match(url.validate('https://evil.example.com/api/models?m'), /WebVPN/);
     assert.match(url.validate(`${origin}/https/abc/`), /\/api\//);
     assert.match(url.validate(`${origin}/api/models`), /gateway marker|网关标记/);
@@ -216,6 +216,23 @@ describe('3. signing in', () => {
     assert.equal(readSession(path.join(directory, 'ujn-web'), stored.key).token, makeToken('student-1'));
     assert.ok(readSession(path.join(directory, 'ujn-web'), stored.key).cookie.includes('b'.repeat(16)));
     assert.equal(listSessions(path.join(directory, 'ujn-web')).length, 1);
+  });
+
+  it('signs the same account in again from a Cookie alone with the URL left blank', async () => {
+    const { plugin, server, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const first = await signIn(plugin, fields(server.url, { cookie: makeCookie({ token: '' }), token: makeToken('student-1') }));
+    const firstKey = storedSignIn(first).key;
+
+    const again = await signIn(plugin, {
+      requestUrl: '',
+      cookie: makeCookie({ token: '', ticket: 'c'.repeat(16) }),
+      token: '',
+    });
+    assert.equal(again.type, 'success');
+    const stored = storedSignIn(again);
+    assert.equal(stored.key, firstKey);
+    assert.equal(stored.metadata.baseURL, readSession(path.join(directory, 'ujn-web'), firstKey).baseURL);
+    assert.ok(readSession(path.join(directory, 'ujn-web'), firstKey).cookie.includes('c'.repeat(16)));
   });
 
   it('keeps the session key when the same account signs in with its token again', async () => {

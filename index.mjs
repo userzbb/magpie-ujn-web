@@ -20,13 +20,13 @@ function signInPrompts(opts) {
       type: 'text',
       key: 'requestUrl',
       ...messageFields(
-        `1. The page just opened (${opts.entryURL}) is the campus portal's app list. Sign in there, click ChatUJN in the list to open it, then press F12 (⌥⌘I on macOS) → Network → Fetch/XHR → reload, click a request whose URL contains /api/ (…/api/models or …/api/chat/completions) and paste its Request URL here. The sign-in stays on this computer and is used only against the campus endpoint; you have 10 minutes.`,
-        `1. 刚打开的页面（${opts.entryURL}）是校园门户的应用列表。在那里登录，然后在列表里点 ChatUJN 打开它，再按 F12（macOS 按 ⌥⌘I）→ Network → Fetch/XHR → 刷新，点一条 URL 含 /api/ 的请求（…/api/models 或 …/api/chat/completions），把它的 Request URL 粘到这里。登录状态只保存在本机，只用于访问校园接口；整次登录限时 10 分钟。`,
+        `1. The page just opened (${opts.entryURL}) is the campus portal's app list. Sign in there, click ChatUJN in the list to open it, then press F12 (⌥⌘I on macOS) → Network → Fetch/XHR → reload, click a request whose URL contains /api/ (…/api/models or …/api/chat/completions) and paste its Request URL here. Leave this blank when signing in again to an account this computer already knows: the saved address is reused. The sign-in stays on this computer and is used only against the campus endpoint; you have 10 minutes.`,
+        `1. 刚打开的页面（${opts.entryURL}）是校园门户的应用列表。在那里登录，然后在列表里点 ChatUJN 打开它，再按 F12（macOS 按 ⌥⌘I）→ Network → Fetch/XHR → 刷新，点一条 URL 含 /api/ 的请求（…/api/models 或 …/api/chat/completions），把它的 Request URL 粘到这里。同一账号重新登录时可留空，插件会沿用记住的地址。登录状态只保存在本机，只用于访问校园接口；整次登录限时 10 分钟。`,
       ),
       placeholder: `${opts.webvpnOrigin}/https/…/api/models?vpn-…`,
       validate: (value) => {
         const text = String(value ?? '').trim();
-        if (!text) return t('Paste the Request URL of that request.', '请粘贴那条请求的 Request URL。');
+        if (!text) return undefined;
         const parsed = parsePaste(text, { origin: opts.webvpnOrigin });
         return parsed.failure === 'url' ? pasteError(parsed) : undefined;
       },
@@ -191,6 +191,18 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
     }
   };
 
+  /** The same text with the saved upstream URL in front of it, for a re-sign-in that left field ① empty. */
+  const withSavedUrl = (text, previous) => {
+    const url = `${previous.baseURL}/models?${previous.hostQuery}`;
+    const trimmed = String(text).trim();
+    if (!trimmed.startsWith('{')) return `${url} ${trimmed}`;
+    try {
+      return JSON.stringify({ ...JSON.parse(trimmed), url });
+    } catch {
+      return `${url} ${trimmed}`;
+    }
+  };
+
   /** Store a verified session and describe it as the host's sign-in result. */
   const keepSession = (session) => {
     try {
@@ -217,7 +229,8 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
       parsed.failure === 'incomplete' &&
       parsed.detail?.missing?.length === 1 &&
       parsed.detail.missing[0] === 'app_token';
-    if (!parsed.ok && !onlyTokenMissing) return { type: 'failed', error: pasteError(parsed) };
+    const urlMissing = !parsed.ok && parsed.failure === 'url' && parsed.detail?.reason === 'missing';
+    if (!parsed.ok && !onlyTokenMissing && !urlMissing) return { type: 'failed', error: pasteError(parsed) };
 
     const stored = parsed.ok ? null : storedSessions();
     if (!parsed.ok && stored.length === 0) return { type: 'failed', error: pasteError(parsed) };
@@ -240,7 +253,8 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
       for (const previous of stored) {
         if (seen.has(previous.token)) continue;
         seen.add(previous.token);
-        const retried = parsePaste(withToken(text, previous.token), { origin: opts.webvpnOrigin });
+        const base = urlMissing ? withSavedUrl(text, previous) : text;
+        const retried = parsePaste(withToken(base, previous.token), { origin: opts.webvpnOrigin });
         if (!retried.ok) continue;
         candidates.push({ parsed: retried, id: previous.id, identity: previous.identity });
       }
