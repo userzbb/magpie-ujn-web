@@ -5,6 +5,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import UjnWebPlugin from '../index.mjs';
 import { SIGN_IN_HEADER } from '../lib/errors.mjs';
+import { ENTRY_URL } from '../lib/settings.mjs';
 import { REQUIRED_COOKIE, listSessions, readSession } from '../lib/session.mjs';
 import {
   emptyStaticSelects,
@@ -118,7 +119,8 @@ describe('2. the sign-in method', () => {
     assert.deepEqual(emptyStaticSelects(plugin.auth.methods), []);
 
     const authorized = await method.authorize({});
-    assert.equal(authorized.url, '');
+    assert.equal(authorized.url, ENTRY_URL);
+    assert.equal(authorized.url, 'http://one.ujn.edu.cn/up/view?m=up#act=up/appstore/applist');
     assert.equal(authorized.instructions, '');
     assert.equal(authorized.method, 'auto');
     assert.equal(typeof authorized.callback, 'function');
@@ -199,6 +201,36 @@ describe('3. signing in', () => {
     const { plugin, server } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
     const result = await signIn(plugin, fields(server.url, { token: '' }));
     assert.equal(result.type, 'success');
+  });
+
+  it('signs the same account in again from a new Cookie alone, reusing its token', async () => {
+    const { plugin, server, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const first = await signIn(plugin, fields(server.url, { cookie: makeCookie({ token: '' }), token: makeToken('student-1') }));
+    assert.equal(first.type, 'success');
+    const firstKey = storedSignIn(first).key;
+
+    const again = await signIn(plugin, fields(server.url, { cookie: makeCookie({ token: '', ticket: 'b'.repeat(16) }), token: '' }));
+    assert.equal(again.type, 'success');
+    const stored = storedSignIn(again);
+    assert.equal(stored.key, firstKey, 'the same account keeps its session key');
+    assert.equal(readSession(path.join(directory, 'ujn-web'), stored.key).token, makeToken('student-1'));
+    assert.ok(readSession(path.join(directory, 'ujn-web'), stored.key).cookie.includes('b'.repeat(16)));
+    assert.equal(listSessions(path.join(directory, 'ujn-web')).length, 1);
+  });
+
+  it('keeps the session key when the same account signs in with its token again', async () => {
+    const { plugin, server, directory } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const first = await signIn(plugin, fields(server.url));
+    const second = await signIn(plugin, fields(server.url));
+    assert.equal(storedSignIn(second).key, storedSignIn(first).key);
+    assert.equal(listSessions(path.join(directory, 'ujn-web')).length, 1);
+  });
+
+  it('asks for the token when signing in with a Cookie alone and nothing is stored', async () => {
+    const { plugin, server } = await makePlugin((record, res) => sendJson(res, 200, MODELS_PAYLOAD));
+    const result = await signIn(plugin, fields(server.url, { cookie: makeCookie({ token: '' }), token: '' }));
+    assert.equal(result.type, 'failed');
+    assert.match(result.error, /token|令牌/i);
   });
 
   it('refuses fields without a URL or without a Cookie', async () => {

@@ -1,6 +1,6 @@
 import { PROVIDER_ID, PROVIDER_NAME, pluginIcon, resolveDataDir, settings } from './lib/settings.mjs';
 import { labelFields, messageFields, setHostLocale, t } from './lib/i18n.mjs';
-import { buildSession, identityFromToken, parsePaste, readSession, touchSession, writeSession } from './lib/session.mjs';
+import { buildSession, identityFromToken, listSessions, parsePaste, readSession, touchSession, writeSession } from './lib/session.mjs';
 import { forward, verifySession } from './lib/upstream.mjs';
 import { listModels } from './lib/models.mjs';
 import { usageFor } from './lib/usage.mjs';
@@ -20,8 +20,8 @@ function signInPrompts(opts) {
       type: 'text',
       key: 'requestUrl',
       ...messageFields(
-        `1. In your own Chrome open ${opts.entryURL}, sign in, open the ChatUJN app, press F12 (⌥⌘I on macOS) → Network → Fetch/XHR → reload, click a request whose URL contains /api/ (…/api/models or …/api/chat/completions) and paste its Request URL here. The sign-in stays on this computer and is used only against the campus endpoint; you have 10 minutes.`,
-        `1. 在自己的 Chrome 打开 ${opts.entryURL} 登录并进入 ChatUJN 应用，按 F12（macOS 按 ⌥⌘I）→ Network → Fetch/XHR → 刷新，点一条 URL 含 /api/ 的请求（…/api/models 或 …/api/chat/completions），把它的 Request URL 粘到这里。登录状态只保存在本机，只用于访问校园接口；整次登录限时 10 分钟。`,
+        `1. The page just opened (${opts.entryURL}) is the campus portal's app list. Sign in there, click ChatUJN in the list to open it, then press F12 (⌥⌘I on macOS) → Network → Fetch/XHR → reload, click a request whose URL contains /api/ (…/api/models or …/api/chat/completions) and paste its Request URL here. The sign-in stays on this computer and is used only against the campus endpoint; you have 10 minutes.`,
+        `1. 刚打开的页面（${opts.entryURL}）是校园门户的应用列表。在那里登录，然后在列表里点 ChatUJN 打开它，再按 F12（macOS 按 ⌥⌘I）→ Network → Fetch/XHR → 刷新，点一条 URL 含 /api/ 的请求（…/api/models 或 …/api/chat/completions），把它的 Request URL 粘到这里。登录状态只保存在本机，只用于访问校园接口；整次登录限时 10 分钟。`,
       ),
       placeholder: `${opts.webvpnOrigin}/https/…/api/models?vpn-…`,
       validate: (value) => {
@@ -46,8 +46,8 @@ function signInPrompts(opts) {
       key: 'token',
       optional: true,
       ...messageFields(
-        '3. From that same request: the string after "Authorization: Bearer" (a long value starting with eyJ). Leave blank when the Cookie already has token=.',
-        '3. 同一条请求：Authorization: Bearer 后面的那串（以 eyJ 开头的长串）。Cookie 里已有 token= 时留空。',
+        '3. From that same request: the string after "Authorization: Bearer" (a long value starting with eyJ). Leave blank when the Cookie already has token=, or when signing in again to an account this computer already knows — the plugin reuses the saved token.',
+        '3. 同一条请求：Authorization: Bearer 后面的那串（以 eyJ 开头的长串）。Cookie 里已有 token= 时留空；同一账号重新登录时也可留空，插件会沿用本机已保存的令牌。',
       ),
     },
   ];
@@ -171,37 +171,108 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
     return readSession(dataDir, auth.key);
   };
 
-  /** One sign-in from what the user gave: parse, check against the campus, store. */
-  const signIn = async (text, signal) => {
-    const parsed = parsePaste(text, { origin: opts.webvpnOrigin });
-    if (!parsed.ok) return { type: 'failed', error: pasteError(parsed) };
-    if (signal?.aborted) return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
+  const cancelled = () => ({ type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') });
+  const storeFailed = () => ({
+    type: 'failed',
+    error: t('Could not store the sign-in on this computer.', '无法在本机保存登录状态。'),
+  });
+  /** Stored sessions, most recently used first. */
+  const storedSessions = () =>
+    [...listSessions(dataDir)].sort((left, right) => right.lastUsedAt - left.lastUsedAt);
 
-    const { cookie, token, baseURL, hostQuery } = parsed;
-    const session = buildSession({ cookie, token, identity: identityFromToken(token), baseURL, hostQuery });
-
-    let verified;
+  /** The same text with a token put on it, so the cookie and the URL can be read out of it. */
+  const withToken = (text, token) => {
+    const trimmed = String(text).trim();
+    if (!trimmed.startsWith('{')) return `${trimmed} ${token}`;
     try {
-      verified = await verifySession(session, { signal });
+      return JSON.stringify({ ...JSON.parse(trimmed), token });
     } catch {
-      return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
+      return `${trimmed} ${token}`;
     }
-    if (!verified.ok) return { type: 'failed', error: verifyError(verified) };
-    if (signal?.aborted) return { type: 'failed', error: t('Sign-in cancelled.', '登录已取消。') };
+  };
 
+  /** Store a verified session and describe it as the host's sign-in result. */
+  const keepSession = (session) => {
     try {
       writeSession(dataDir, session);
     } catch {
-      return {
-        type: 'failed',
-        error: t('Could not store the sign-in on this computer.', '无法在本机保存登录状态。'),
-      };
+      return storeFailed();
     }
     return {
       type: 'success',
       key: session.id,
       metadata: { baseURL: session.baseURL, email: session.identity, hostQuery: session.hostQuery },
     };
+  };
+
+  /** One sign-in from what the user gave: parse, check against the campus, store. */
+  const signIn = async (text, signal) => {
+    const parsed = parsePaste(text, { origin: opts.webvpnOrigin });
+    if (signal?.aborted) return cancelled();
+
+    // Signing in again to a known account: the token stays the same for an
+    // account, so a fresh Cookie alone is enough — try the stored tokens.
+    const onlyTokenMissing =
+      !parsed.ok &&
+      parsed.failure === 'incomplete' &&
+      parsed.detail?.missing?.length === 1 &&
+      parsed.detail.missing[0] === 'app_token';
+    if (!parsed.ok && !onlyTokenMissing) return { type: 'failed', error: pasteError(parsed) };
+
+    const stored = parsed.ok ? null : storedSessions();
+    if (!parsed.ok && stored.length === 0) return { type: 'failed', error: pasteError(parsed) };
+
+    let lastError = null;
+    let candidates;
+    if (parsed.ok) {
+      const identity = identityFromToken(parsed.token);
+      const previous = storedSessions().find((session) => session.identity === identity);
+      candidates = [
+        {
+          parsed,
+          id: previous?.id,
+          identity,
+        },
+      ];
+    } else {
+      candidates = [];
+      const seen = new Set();
+      for (const previous of stored) {
+        if (seen.has(previous.token)) continue;
+        seen.add(previous.token);
+        const retried = parsePaste(withToken(text, previous.token), { origin: opts.webvpnOrigin });
+        if (!retried.ok) continue;
+        candidates.push({ parsed: retried, id: previous.id, identity: previous.identity });
+      }
+      if (candidates.length === 0) return { type: 'failed', error: pasteError(parsed) };
+    }
+
+    for (const candidate of candidates) {
+      if (signal?.aborted) return cancelled();
+      const { cookie, token, baseURL, hostQuery } = candidate.parsed;
+      const session = buildSession({
+        id: candidate.id,
+        cookie,
+        token,
+        identity: candidate.identity,
+        baseURL,
+        hostQuery,
+      });
+
+      let verified;
+      try {
+        verified = await verifySession(session, { signal });
+      } catch {
+        return cancelled();
+      }
+      if (signal?.aborted) return cancelled();
+      if (!verified.ok) {
+        lastError = verified;
+        continue;
+      }
+      return keepSession(session);
+    }
+    return { type: 'failed', error: lastError ? verifyError(lastError) : pasteError(parsed) };
   };
 
   return {
@@ -235,7 +306,7 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
           prompts: signInPrompts(opts),
           async authorize(inputs = {}) {
             return {
-              url: '',
+              url: opts.entryURL,
               instructions: '',
               method: 'auto',
               opened: false,

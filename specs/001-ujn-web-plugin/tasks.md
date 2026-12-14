@@ -59,7 +59,7 @@ description: "Task list for the UJN Web Magpie plugin"
 
 ## Phase 3: User Story 1 - 用自己的 Chrome 登录校园账号并在 Magpie 里对话 (Priority: P1) 🎯 MVP
 
-**Goal**: 用户在 Magpie 选 UJN Web 登录 → 浏览器打开校园入口 → 自己完成认证 → 复制一条请求的 `Cookie` 请求头粘贴回来 → 插件校验并真实验证 → 账号出现 → 选中校园模型完成流式对话。
+**Goal**: 用户在 Magpie 选 UJN Web 登录 → 插件打开校园门户应用列表 → 自己完成认证并点开 ChatUJN → 把一条请求的 URL、`Cookie` 请求头与令牌填进三个输入框（顺序随意）→ 插件校验并真实验证 → 账号出现 → 选中校园模型完成流式对话。
 
 **Independent Test**: 在装有 Magpie + Chrome、校园网络可用的机器上，从零添加登录并发起一次对话（quickstart.md V1）；无需任何其他故事即可交付。
 

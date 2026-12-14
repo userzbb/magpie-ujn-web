@@ -13,7 +13,7 @@
 
 - **非官方**：与济南大学、Magpie 官方均无关联。
 - **仅文本**：校园模型只支持文本输入，不支持图片。
-- **手动登录**：在你自己的 Chrome 里照常完成统一身份认证，再把一条请求的 `Cookie` 请求头粘贴回 Magpie。插件不做浏览器自动化、不保存校园密码、不启动任何本地服务。
+- **手动登录**：插件打开校园门户应用列表，你在自己的 Chrome 里照常完成统一身份认证并点开 ChatUJN，再把一条请求的 URL、`Cookie` 请求头与令牌填进三个输入框。插件不做浏览器自动化、不保存校园密码、不启动任何本地服务。
 - **默认中文**：登录指引、报错与账号卡片默认显示中文；Magpie 的语言设置为英文时显示英文。
 
 ## 安装
@@ -31,22 +31,22 @@ magpie plugin add ./
 
 ## 登录（三个输入框，各粘一样）
 
-先在自己的 Chrome 里登录校园账号，再从**一条**发往 `…/api/…` 的请求里取三样——它的 **Request URL**、**Cookie:** 冒号后面的整段值、以及（如果有）**Authorization: Bearer** 后面的那串。
+在 Magpie 的 **Providers → UJN Web** 里选「用 Chrome 登录校园账号」，插件会打开校园门户的应用列表页。登录后**从一条发往 `…/api/…` 的请求**里取三样——它的 **Request URL**、**Cookie:** 冒号后面的整段值、以及（如果有）**Authorization: Bearer** 后面的那串。
 
-1. 打开 WebVPN 门户 `https://webvpn.ujn.edu.cn/`，照常完成统一身份认证（含验证码 / 二次验证），然后**从门户里打开 ChatUJN（校园对话应用）**，停在它的聊天页面。
+1. 插件刚打开的页面是校园门户的应用列表（`http://one.ujn.edu.cn/up/view?m=up#act=up/appstore/applist`，经 WebVPN 的固定地址）。在那里照常完成统一身份认证（含验证码 / 二次验证），然后在列表里**点 ChatUJN（校园对话应用）**打开它，停在它的聊天页面。
 2. 在这个页面按 **F12**（macOS 按 **⌥⌘I**）→ **Network（网络）** → 筛选 **Fetch/XHR** → **刷新页面**（列表里没有 `/api/` 请求时，先在页面里发一条消息再刷新）。
 3. 点一条 URL 以 `https://webvpn.ujn.edu.cn/https/…/api/` 开头的请求（例如 `…/api/models`、`…/api/chat/completions`）→ **Headers（标头）** → **Request Headers（请求标头）**。
-4. 在 Magpie 的 **Providers → UJN Web** 里选「用 Chrome 登录校园账号」，三个输入框各粘一样，**顺序随意**：
+4. 三个输入框各粘一样，**顺序随意**：
 
 | 输入框 | 粘什么 |
 |---|---|
 | ① Request URL | 这条请求的 URL（Headers 最上方的 **Request URL**，或右键该请求 → Copy → Copy URL） |
 | ② Cookie | `Cookie:` 这一行**冒号后面的整段值**（一整行 `name=value; name=value; …`）。不是其中某一个 Cookie，不是 Application › Cookies 面板里的单条值，也不是响应头里的 `Set-Cookie` |
-| ③ 令牌 | `Authorization: Bearer` 后面的那串（以 `eyJ` 开头）；Cookie 里已有 `token=` 时留空 |
+| ③ 令牌 | `Authorization: Bearer` 后面的那串（以 `eyJ` 开头）；Cookie 里已有 `token=` 时留空。同一账号重新登录时也可留空：令牌对每个账号固定不变，插件会沿用本机保存的那份，只更新 Cookie |
 
 每个框的说明里写了同样的内容；填错时框会当场提示（例如 URL 不是校园 WebVPN 的、路径里没有 `/api/`、或少了查询标记）。Cookie 与令牌是密码框，宿主不会把它们写进账号信息。
 
-URL 必须是校园 WebVPN 地址（`https://webvpn.ujn.edu.cn` 开头）、路径里含 `/api/`、并且带一个查询标记（形如 `?vpn-…`）。插件只接受这样的 URL，换别的地址会被拒绝，校园会话不会被发到别处。插件自己不保存任何校园地址：上游（base URL 与查询标记）就来自你粘贴的这条 URL。
+URL 必须是校园 WebVPN 地址（`https://webvpn.ujn.edu.cn` 开头）、路径里含 `/api/`、并且带一个查询标记（形如 `?vpn-…`）。插件只接受这样的 URL，换别的地址会被拒绝，校园会话不会被发到别处。插件里只内置了固定的门户应用列表入口（`entryURL`）；ChatUJN 的上游（base URL 与查询标记）来自你粘贴的这条 URL。
 
 URL 里没有令牌——它只在下面两处之一。复制的内容必须包含**校园接入会话**，并且**登录令牌**在这两处之一（两处都没有会被拒绝，插件会告诉你）：
 
@@ -83,7 +83,7 @@ magpie plugin options magpie-ujn-web '{"requestTimeoutMs":570000}'
 | 键 | 类型 | 默认值 | 说明 |
 |----|------|--------|------|
 | `webvpnOrigin` | string | `https://webvpn.ujn.edu.cn` | 允许粘贴的请求 URL 所属的 WebVPN 源（学校换网关地址时覆盖） |
-| `entryURL` | string | `https://webvpn.ujn.edu.cn/` | 登录指引打开的页面 |
+| `entryURL` | string | `http://one.ujn.edu.cn/up/view?m=up#act=up/appstore/applist` | 登录时自动打开的校园门户应用列表页 |
 | `requestTimeoutMs` | number | `570000` | 单次上游请求超时 |
 | `contextLimit` | number | `262144` | 上游未给 `max_model_len` 时的上下文长度 |
 | `outputLimit` | number | `8192` | 输出上限 |

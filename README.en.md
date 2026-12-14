@@ -13,7 +13,7 @@ A [Magpie](https://github.com/yetone/magpie) provider plugin that brings Ji'nan 
 
 - **Unofficial**: not affiliated with Ji'nan University or with Magpie.
 - **Text only**: the campus models accept text input only, no images.
-- **Sign in by hand**: complete the university single sign-on in your own Chrome as usual, then paste one request's `Cookie` request header back into Magpie. The plugin does no browser automation, stores no campus password, and starts no local server.
+- **Sign in by hand**: the plugin opens the campus portal's app list, you complete the university single sign-on in your own Chrome and open ChatUJN, then put one request's URL, its `Cookie` request header and its token into three fields. The plugin does no browser automation, stores no campus password, and starts no local server.
 - **Chinese by default**: sign-in steps, errors and the account card are shown in Chinese unless Magpie's language is set to English.
 
 ## Install
@@ -31,22 +31,22 @@ magpie plugin add ./
 
 ## Sign in (three fields, one thing each)
 
-Sign in on the campus account in your own Chrome, then take three things from **one** request to `…/api/…` — its **Request URL**, **everything after the colon** of its **Cookie:** line, and (when it has one) the string after **Authorization: Bearer**.
+In Magpie's **Providers → UJN Web** pick "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome"; the plugin opens the campus portal's app list. Sign in, then take three things from **one** request to `…/api/…` — its **Request URL**, **everything after the colon** of its **Cookie:** line, and (when it has one) the string after **Authorization: Bearer**.
 
-1. Open the WebVPN portal `https://webvpn.ujn.edu.cn/`, complete the university single sign-on as usual (captcha / second factor included), then **open the ChatUJN app from the portal** and stay on its chat page.
+1. The page the plugin just opened is the campus portal's app list (`http://one.ujn.edu.cn/up/view?m=up#act=up/appstore/applist`, through the WebVPN's fixed address). Complete the university single sign-on as usual (captcha / second factor included), then **click ChatUJN in the list** to open it and stay on its chat page.
 2. On that page press **F12** (**⌥⌘I** on macOS) → **Network** → filter **Fetch/XHR** → **reload the page** (if no `/api/` request shows up, send a message on the page first, then reload).
 3. Click a request whose URL starts with `https://webvpn.ujn.edu.cn/https/…/api/` (for example `…/api/models` or `…/api/chat/completions`) → **Headers** → **Request Headers**.
-4. In Magpie's **Providers → UJN Web** pick "用 Chrome 登录校园账号 / Sign in with your campus account in Chrome" and paste one thing into each of the three fields, **in any order**:
+4. Paste one thing into each of the three fields, **in any order**:
 
 | Field | What to paste |
 |---|---|
 | ① Request URL | the request's URL (**Request URL** at the top of Headers, or right-click the request → Copy → Copy URL) |
 | ② Cookie | **everything after the colon** of the **Cookie:** line (one long line of `name=value; name=value; …`). Not one cookie out of it, not a single row from Application › Cookies, and not the `Set-Cookie` response header |
-| ③ Token | the string after `Authorization: Bearer` (a long value starting with `eyJ`); leave blank when the Cookie already has `token=` |
+| ③ Token | the string after `Authorization: Bearer` (a long value starting with `eyJ`); leave blank when the Cookie already has `token=` — or when signing in to an account again, since an account's token does not change and the plugin reuses the saved one while updating the Cookie |
 
 Each field says the same in its own label, and a wrong value is refused on the spot (a URL that is not on the campus WebVPN, one without `/api/` in its path, or one without the query marker). The Cookie and the token are password fields, so the host keeps them out of the account's metadata.
 
-The URL must be on the campus WebVPN (it starts with `https://webvpn.ujn.edu.cn`), contain `/api/` in its path and carry one query marker (like `?vpn-…`). The plugin accepts nothing else, so the campus session is never sent anywhere else. The plugin stores no campus address of its own: the upstream (base URL and query marker) comes from the URL you paste.
+The URL must be on the campus WebVPN (it starts with `https://webvpn.ujn.edu.cn`), contain `/api/` in its path and carry one query marker (like `?vpn-…`). The plugin accepts nothing else, so the campus session is never sent anywhere else. Its only built-in campus address is the fixed portal app-list entry (`entryURL`); the ChatUJN upstream (base URL and query marker) comes from the URL you paste.
 
 The URL never carries the token — it is in one of these two places only. What you copy must contain the **campus access session**, and the **sign-in token** in one of them (with neither, the paste is refused and the plugin says so):
 
@@ -83,7 +83,7 @@ magpie plugin options magpie-ujn-web '{"requestTimeoutMs":570000}'
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `webvpnOrigin` | string | `https://webvpn.ujn.edu.cn` | The WebVPN origin a pasted request URL must belong to (override when the university moves its gateway) |
-| `entryURL` | string | `https://webvpn.ujn.edu.cn/` | Page opened by the sign-in instructions |
+| `entryURL` | string | `http://one.ujn.edu.cn/up/view?m=up#act=up/appstore/applist` | Campus portal app-list page opened on sign-in |
 | `requestTimeoutMs` | number | `570000` | Timeout of a single upstream request |
 | `contextLimit` | number | `262144` | Context length when the upstream gives no `max_model_len` |
 | `outputLimit` | number | `8192` | Output limit |
