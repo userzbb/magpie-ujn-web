@@ -31,7 +31,14 @@
 | `index.mjs` | `test/hooks.test.mjs`；quickstart V1–V4、V12 | `config` 只做 `??=`、唯一 `oauth` 登录方法形状与 `callback` 成功/失败（失败不写文件）、`loader`（未登录 `{}`、会话缺失抛 `signIn: 'expired'`）、`provider.models`、`auth.usage`、`auth.same`、加载时注册清理 |
 | `scripts/check-guardrails.mjs` | `test/guardrails.test.mjs`；`npm run check` | 守卫规则在真实仓库干净，且每条规则都能被临时仓库反例触发 |
 
-quickstart 场景编号见 `specs/001-ujn-web-plugin/quickstart.md` §4（V1–V12）与 §7（故障排查）。
+quickstart 场景编号见 `specs/001-ujn-web-plugin/quickstart.md` §4（V1–V13）与 §7（故障排查）。
+
+## 版本与发布规范
+
+- `package.json` 的 `version` 是唯一版本来源；插件市场条目（`magpie-community/plugins` 的 `registry.json`）**不含**版本字段，Magpie 取 npm `latest`。
+- 发版**必须**用 `npm version patch|minor|major -m "x.y.z"`：它同时改 `package.json`、提交、打 annotated tag `vX.Y.Z`；不要手改 `package.json` 版本号（会漏 tag）。
+- 发版流程：`npm run check`、`npm test`、`npm pack --dry-run` 全绿 → `npm version …` → `git push origin main --follow-tags` → `npm publish`。GitHub 的 `main`、tag `vX.Y.Z` 与 npm 上的同版本三者必须同时存在。
+- 改动了用户可见行为或规格时，同步 `README.md`/`README.en.md` 与 `specs/001-ujn-web-plugin/`（spec / contracts / data-model / quickstart）。
 
 ## 每个 bug 修复的义务
 

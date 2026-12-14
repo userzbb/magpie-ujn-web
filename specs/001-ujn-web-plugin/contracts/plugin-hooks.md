@@ -45,18 +45,18 @@ auth: {
   label: 'Sign in with your campus account in Chrome',
   labels: { zh: '用 Chrome 登录校园账号' },
   prompts: [
-    { type: 'text',     key: 'requestUrl', message, messages: { zh }, placeholder, validate },  // ① 请求 URL
+    { type: 'text',     key: 'requestUrl', message, messages: { zh }, placeholder, validate },  // ① 请求 URL（重新登录可留空）
     { type: 'password', key: 'cookie',     message, messages: { zh }, validate },               // ② Cookie 整段值
     { type: 'password', key: 'token',      optional: true, message, messages: { zh } },         // ③ 令牌，可留空
   ],
   async authorize(inputs = {}, { signal }) {
     return {
-      url: '',                    // 页面由用户照第一个字段的说明自己打开
+      url: ENTRY_URL,             // 校园门户应用列表（固定地址），宿主自动打开
       instructions: '',
       method: 'auto',             // 没有粘贴框；宿主直接调用 callback
       opened: false,
       async callback(_code, { signal }) {
-        // 三个字段拼成一行交给解析器 → 校验 → 真实请求验证 → 写会话文件
+        // {requestUrl, cookie, token} → 校验 → 真实请求验证 → 写会话文件；同一身份复用原会话 id
         return { type: 'success', key: sessionId, metadata: { baseURL, email: identity, hostQuery } };
         // 或 { type: 'failed', error: '≤500 字符的中/英文原因' }
       }
@@ -68,7 +68,8 @@ auth: {
 约束：
 - `authorize` ≤ 60 s；`callback` ≤ 120 s；整次登录 ≤ 10 min（超时后宿主放弃，`signal` abort，插件不得留下半成品）。
 - `callback` 返回值必须含 `key`（保存为 `type:'api'`）或 `refresh`（保存为 `type:'oauth'`）；两者皆无 → 宿主报 "gave nothing to keep"。
-- 三个 `prompts` 各带中英 `message`/`messages`；`requestUrl` 与 `cookie` 的 `validate` 当场校验（校园 WebVPN 源、路径含 `/api/`、唯一 query 标记；Cookie 非空）。Cookie 与令牌是 `password` 字段，宿主不把它们写进 metadata。
+- 三个 `prompts` 各带中英 `message`/`messages`；`requestUrl` 留空也通过（重新登录沿用已保存地址），非空时当场校验（校园 WebVPN 源、路径含 `/api/`、唯一 query 标记）；`cookie` 必须非空。Cookie 与令牌是 `password` 字段，宿主不把它们写进 metadata。
+- 重新登录（FR-020）：令牌栏留空时按最近使用顺序尝试本机已保存会话的令牌；URL 栏留空时用该会话已保存的 `baseURL`/`hostQuery`；identity 命中已保存会话则复用其 `id`（覆盖同一会话文件）。
 - 字段内容格式见 [session-store.md](./session-store.md)。
 
 ### 2.2 `loader(getAuth, provider)`

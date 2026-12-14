@@ -14,13 +14,13 @@
 |------|------|------|----------|
 | `id` | string | 会话 id = Magpie 认证条目里的 `key`（32 位十六进制随机） | `/^[0-9a-f]{32}$/`；文件内唯一 |
 | `cookie` | string | WebVPN 会话 Cookie 串（`name=value; name=value`） | 非空；必须包含 `wengine_vpn_ticketwebvpn_ujn_edu_cn`；不得含 CR/LF |
-| `token` | string | ChatUJN 登录令牌（来自 Cookie `token` 或显式粘贴） | 非空；JWT 形状 `/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/`；不得含 CR/LF |
+| `token` | string | ChatUJN 登录令牌（来自 Cookie `token`、令牌栏或 `Authorization` 行；每个账号固定不变，重新登录时可沿用本机已保存的同账号令牌） | 非空；JWT 形状 `/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/`；不得含 CR/LF |
 | `identity` | string | 身份标识（令牌载荷 `id`，或用户信息接口返回的姓名/学工号） | 非空；长度 ≤ 200；无控制字符 |
 | `createdAt` | number | 写入时间（epoch ms） | 正整数 |
 | `lastUsedAt` | number | 最近一次成功使用时间（epoch ms） | 正整数；≥ `createdAt` |
 | `lastVerifiedAt` | number | 最近一次真实请求验证时间（epoch ms） | 正整数 |
-| `baseURL` | string | 上游 api base，取自用户粘贴的请求 URL（origin + 到 `/api` 为止的路径） | `https://` 开头（回环 `http` 仅测试）；不含 query |
-| `hostQuery` | string | 上游 query 里的主机标记，取自同一条 URL 的唯一 query 参数 | 非空；不含 `?`/`&`/`=` |
+| `baseURL` | string | 上游 api base，取自用户粘贴的请求 URL（origin + 到 `/api` 为止的路径）；重新登录且 URL 栏留空时沿用已保存值 | `https://` 开头（回环 `http` 仅测试）；不含 query |
+| `hostQuery` | string | 上游 query 里的主机标记，取自同一条 URL 的唯一 query 参数；重新登录且 URL 栏留空时沿用已保存值 | 非空；不含 `?`/`&`/`=` |
 
 **状态**（不落盘，由请求结果实时推导 —— FR-018）：
 

@@ -11,8 +11,8 @@
 | 项 | 值 |
 |----|----|
 | Origin | `https://webvpn.ujn.edu.cn`（= 插件选项 `webvpnOrigin`） |
-| 应用入口（登录页） | `https://webvpn.ujn.edu.cn/`（WebVPN 门户；用户从门户进入 ChatUJN） |
-| api base | 用户粘贴的请求 URL：`<origin>` + 到 `/api` 为止的路径（插件不保存任何校园地址） |
+| 应用入口（登录页） | `http://one.ujn.edu.cn/up/view?m=up#act=up/appstore/applist`（经 WebVPN 的固定地址，= 插件选项 `entryURL`；登录时自动打开，用户点 ChatUJN） |
+| api base | 用户粘贴的请求 URL：`<origin>` + 到 `/api` 为止的路径；同一 ChatUJN 主机对所有人固定（路径段由主机推导，不含账号信息），重新登录可留空沿用已保存值（FR-020） |
 | query 标记 | 同一条 URL 的唯一 query 参数（如 `vpn-12-o2-chat.ujn.edu.cn`） |
 | 模型列表 | `GET <baseURL>/models?<hostQuery>` |
 | 对话 | `POST <baseURL>/chat/completions?<hostQuery>` |

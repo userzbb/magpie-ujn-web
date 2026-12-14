@@ -153,6 +153,16 @@
 
 **Rationale**: 规格 FR-007 要求卡片显示可辨识身份；UUID 至少能让用户区分不同账号，但可读性差，故优先探测更好的人类可读标识。
 
+## D15 · 登录输入与重新登录（实现期确定）
+
+**Decision**: 唯一登录方法用三个 `prompt` 字段收集数据：① Request URL（text）、② Cookie 整段值（password，必填）、③ 令牌（password，可留空）；`authorize().url` 由宿主自动打开固定的校园门户应用列表（`entryURL`，默认 `http://one.ujn.edu.cn/up/view?m=up#act=up/appstore/applist`），用户在那里点 ChatUJN。
+
+重新登录（FR-020）：ChatUJN 上游地址对所有人固定（路径段由主机推导）；JWT 令牌对每个账号固定唯一。因此① 与 ③ 均可留空：插件按最近使用顺序尝试本机已保存会话的令牌，① 留空时用该已保存会话的 `baseURL`/`hostQuery`；验证通过后就地覆盖同一会话（复用 `id` 与 `identity`），不为同一账号新增会话文件。
+
+**Rationale**: 用户只需在重新登录时粘贴新的 Cookie；避免重复账号；不再依赖把 ChatUJN 地址/WebVPN key 写进插件。
+
+**Alternatives considered**: ① 浏览器自动化（Playwright）登录 —— 需额外依赖与校园密码，且验证码无法自动处理，规格 FR-003 明确不做；② 每次重新登录都要求三项全填 —— 冗余且易错。
+
 ---
 
 ## 遗留风险（进入实现阶段验证，不阻塞计划）

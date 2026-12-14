@@ -34,9 +34,11 @@ magpie plugin add magpie-ujn-web                    # npm 发布后
 
 ## 3. 登录（用户视角，逐步）
 
-准备：浏览器打开 `https://webvpn.ujn.edu.cn/` 完成统一身份认证 → 从门户打开 ChatUJN 应用 → F12 → **Network** → 筛选 **Fetch/XHR** → 刷新 → 点一条发往 `.../api/...` 的请求 → **Headers → Request Headers**。
+在 Providers → UJN Web 里选「用 Chrome 登录校园账号」，插件会打开校园门户应用列表 `http://one.ujn.edu.cn/up/view?m=up#act=up/appstore/applist`（经 WebVPN 的固定地址）→ 完成统一身份认证 → 点列表里的 ChatUJN 打开它 → F12 → **Network** → 筛选 **Fetch/XHR** → 刷新 → 点一条发往 `.../api/...` 的请求 → **Headers → Request Headers**。
 
-在 Providers → UJN Web 里选「用 Chrome 登录校园账号」，三个框分别粘 **Request URL**、**Cookie** 冒号后的整段值、**`Authorization: Bearer` 后面的令牌**（Cookie 里有 `token=` 可留空），顺序随意。
+三个框分别粘 **Request URL**、**Cookie** 冒号后的整段值、**`Authorization: Bearer` 后面的令牌**（Cookie 里有 `token=` 可留空），顺序随意。
+
+**重新登录同一账号**：① Request URL 与 ③ 令牌都可留空，只粘 ② 新的 Cookie（插件沿用已保存的上游地址与令牌，验证通过后就地更新该账号会话，id 不变）。
 
 整次登录限时 10 分钟。
 
@@ -58,6 +60,7 @@ magpie plugin add magpie-ujn-web                    # npm 发布后
 | V10 | 不踢浏览器会话 | 完成 V1–V4 后回到 Chrome 刷新校园页面 | 浏览器里的校园会话仍然有效 |
 | V11 | 清理 | `magpie plugin rm` 后重新加载插件 | `<magpie 配置目录>/ujn-web/` 下会话文件被删除；无残留进程 |
 | V12 | 另一台机器/同步 | 把认证条目同步到没有会话文件的机器 | 提示需要重新登录（会话不在本机） |
+| V13 | 重新登录只粘 Cookie | 首次登录后使会话失效，重新登录时只填 ② 新 Cookie，① 与 ③ 留空 | 登录成功；同一账号恢复，卡上身份与会话 id 不变；没有新增重复账号 |
 
 ## 5. 自动化测试（秒级，不依赖校园网络）
 
