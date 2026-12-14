@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="940" viewBox="0 0 1000 940" role="img" aria-label="magpie-ujn-web 架构图">
+  <title>magpie-ujn-web 架构图</title>
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif; }
+      .m { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace; }
+      .t { font-size: 22px; font-weight: 700; fill: #1f2328; }
+      .sub { font-size: 12px; fill: #656d76; }
+      .h { font-size: 13px; font-weight: 700; }
+      .b { font-size: 11.5px; fill: #1f2328; }
+      .s { font-size: 10.5px; fill: #57606a; }
+      .n { font-size: 11.5px; font-weight: 700; fill: #1f2328; }
+      .box { fill: #ffffff; stroke: #d0d7de; stroke-width: 1.2; }
+      .chip { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
+      .ln { stroke: #57606a; stroke-width: 1.4; fill: none; }
+      .num { font-size: 12px; font-weight: 700; text-anchor: middle; }
+    </style>
+    <marker id="aGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#57606a"/></marker>
+    <marker id="aAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#bf8700"/></marker>
+    <marker id="aPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8250df"/></marker>
+    <marker id="aGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1a7f37"/></marker>
+  </defs>
+
+  <rect width="1000" height="940" fill="#ffffff"/>
+
+  <text x="24" y="38" class="t">magpie-ujn-web 架构图</text>
+  <text x="24" y="60" class="sub">Magpie 插件 · 把济南大学 ChatUJN 校园模型（DeepSeek / GLM / Qwen）经 WebVPN 接入 · v0.3.2 · 零 npm 依赖 · Node ≥ 22</text>
+
+  <!-- 用户的 Chrome -->
+  <rect x="24" y="80" width="210" height="190" rx="8" fill="#ffffff" stroke="#bf8700" stroke-width="1.5"/>
+  <text x="36" y="102" class="h" fill="#9a6700">用户的 Chrome</text>
+  <text x="36" y="124" class="b">WebVPN 门户 → 统一身份认证</text>
+  <text x="36" y="142" class="b">→ 从门户打开 ChatUJN</text>
+  <text x="36" y="164" class="b m" font-size="11">F12 › Network › Fetch/XHR</text>
+  <text x="36" y="186" class="b">复制一条 /api/ 请求的：</text>
+  <text x="36" y="204" class="b">· Request URL（定上游）</text>
+  <text x="36" y="222" class="b">· Cookie 冒号后整段</text>
+  <text x="36" y="240" class="b">· Bearer 令牌（可空）</text>
+  <text x="36" y="260" class="s">插件不做浏览器自动化</text>
+
+  <!-- 本机存储 -->
+  <rect x="24" y="290" width="210" height="350" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+  <text x="36" y="312" class="h" fill="#8250df">本机存储</text>
+  <text x="36" y="332" class="s m" font-size="11">&lt;配置目录&gt;/ujn-web/</text>
+  <text x="36" y="348" class="s m" font-size="11">sessions/&lt;id&gt;.json</text>
+  <text x="36" y="372" class="b">目录 0700 · 文件 0600</text>
+  <text x="36" y="390" class="b">临时文件 + rename 原子写</text>
+  <text x="36" y="412" class="b">凭据：WebVPN Cookie 串</text>
+  <text x="36" y="430" class="b">+ ChatUJN 登录令牌</text>
+  <text x="36" y="452" class="b">不写日志、不进错误文案</text>
+  <text x="36" y="470" class="b">不离开本机、不上传第三方</text>
+  <text x="36" y="494" class="b">Magpie 账号只存不透明 id</text>
+  <text x="36" y="512" class="s">（不能用于校园侧认证）</text>
+  <text x="36" y="536" class="b">插件被移除 → 删全部会话</text>
+  <text x="36" y="554" class="b">30 天未使用 → 自动修剪</text>
+  <text x="36" y="576" class="b">从不调用校园侧登出接口</text>
+  <text x="36" y="596" class="s">→ 浏览器里的会话不受影响</text>
+
+  <!-- Magpie 宿主进程 -->
+  <rect x="264" y="80" width="476" height="560" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="280" y="104" class="h" fill="#0969da">Magpie 宿主进程</text>
+  <text x="280" y="122" class="s">插件在宿主进程内直连校园上游：无本地服务、无端口、无子进程</text>
+
+  <rect x="280" y="136" width="444" height="132" rx="8" fill="#ffffff" stroke="#0969da" stroke-width="1.2"/>
+  <text x="292" y="158" class="n m" font-size="12.5">index.mjs</text>
+  <text x="372" y="158" class="s">插件入口 · 只从 lib/ 导入 · 加载时注册清理</text>
+
+  <g>
+    <rect x="292" y="170" width="124" height="38" rx="6" class="chip"/>
+    <text x="300" y="185" class="s m" fill="#1f2328">config</text>
+    <text x="300" y="200" class="s">provider ??= 注册</text>
+
+    <rect x="440" y="170" width="124" height="38" rx="6" class="chip"/>
+    <text x="448" y="185" class="s m" fill="#1f2328">auth.methods</text>
+    <text x="448" y="200" class="s">oauth：三输入框</text>
+
+    <rect x="588" y="170" width="124" height="38" rx="6" class="chip"/>
+    <text x="596" y="185" class="s m" fill="#1f2328">auth.loader</text>
+    <text x="596" y="200" class="s">会话 → fetch 改写</text>
+
+    <rect x="292" y="216" width="124" height="38" rx="6" class="chip"/>
+    <text x="300" y="231" class="s m" fill="#1f2328">provider.models</text>
+    <text x="300" y="246" class="s">实时模型列表</text>
+
+    <rect x="440" y="216" width="124" height="38" rx="6" class="chip"/>
+    <text x="448" y="231" class="s m" fill="#1f2328">auth.usage</text>
+    <text x="448" y="246" class="s">账号卡片</text>
+
+    <rect x="588" y="216" width="124" height="38" rx="6" class="chip"/>
+    <text x="596" y="231" class="s m" fill="#1f2328">auth.same</text>
+    <text x="596" y="246" class="s">同账号判定</text>
+  </g>
+
+  <text x="280" y="290" class="s" font-weight="700">会话与存储</text>
+  <text x="428" y="290" class="s" font-weight="700">基础与报错</text>
+  <text x="576" y="290" class="s" font-weight="700">上游通信</text>
+
+  <!-- lib 网格 -->
+  <g>
+    <rect x="280" y="302" width="140" height="98" rx="6" class="box"/>
+    <text x="288" y="320" class="n m" font-size="11.5">session.mjs</text>
+    <text x="288" y="338" class="s">parsePaste 粘贴解析</text>
+    <text x="288" y="354" class="s">buildSession 会话构造</text>
+    <text x="288" y="370" class="s">文件 0600 原子写</text>
+    <text x="288" y="386" class="s">touchSession 续期</text>
+
+    <rect x="280" y="408" width="140" height="98" rx="6" class="box"/>
+    <text x="288" y="426" class="n m" font-size="11.5">cleanup.mjs</text>
+    <text x="288" y="444" class="s">pluginInstalled 判定</text>
+    <text x="288" y="460" class="s">卸载 → 删全部会话</text>
+    <text x="288" y="476" class="s">30 天未使用 → 修剪</text>
+
+    <rect x="280" y="514" width="140" height="98" rx="6" class="box"/>
+    <text x="288" y="532" class="n m" font-size="11.5">url.mjs</text>
+    <text x="288" y="550" class="s">上游 = origin + /api</text>
+    <text x="288" y="566" class="s">+ 唯一查询标记</text>
+    <text x="288" y="582" class="s">路径白名单 chat/models</text>
+
+    <rect x="428" y="302" width="140" height="98" rx="6" class="box"/>
+    <text x="436" y="320" class="n m" font-size="11.5">settings.mjs</text>
+    <text x="436" y="338" class="s">选项白名单校验</text>
+    <text x="436" y="354" class="s">未知键启动即抛错</text>
+    <text x="436" y="370" class="s">dataDir · 图标</text>
+
+    <rect x="428" y="408" width="140" height="98" rx="6" class="box"/>
+    <text x="436" y="426" class="n m" font-size="11.5">i18n.mjs</text>
+    <text x="436" y="444" class="s">t(en, zh) 双语</text>
+    <text x="436" y="460" class="s">locale 跟随宿主</text>
+    <text x="436" y="476" class="s">登录指引 / 报错文案</text>
+
+    <rect x="428" y="514" width="140" height="98" rx="6" class="box"/>
+    <text x="436" y="532" class="n m" font-size="11.5">errors.mjs</text>
+    <text x="436" y="550" class="s">失败分类 CATEGORY</text>
+    <text x="436" y="566" class="s">OpenAI 形状错误合成</text>
+    <text x="436" y="582" class="s">X-Magpie-Sign-In 头</text>
+
+    <rect x="576" y="302" width="140" height="98" rx="6" class="box"/>
+    <text x="584" y="320" class="n m" font-size="11.5">upstream.mjs</text>
+    <text x="584" y="338" class="s">请求头重建</text>
+    <text x="584" y="354" class="s">body 白名单（拒图片）</text>
+    <text x="584" y="370" class="s">forward · fetchModels</text>
+    <text x="584" y="386" class="s">verifySession 登录验证</text>
+
+    <rect x="576" y="408" width="140" height="98" rx="6" class="box"/>
+    <text x="584" y="426" class="n m" font-size="11.5">models.mjs</text>
+    <text x="584" y="444" class="s">data[] → 模型映射</text>
+    <text x="584" y="460" class="s">10 分钟缓存 · refresh</text>
+    <text x="584" y="476" class="s">失败回退</text>
+
+    <rect x="576" y="514" width="140" height="98" rx="6" class="box"/>
+    <text x="584" y="532" class="n m" font-size="11.5">usage.mjs</text>
+    <text x="584" y="550" class="s">身份探测 /v1/auths/</text>
+    <text x="584" y="566" class="s">卡片无额度数字</text>
+    <text x="584" y="582" class="s">失效 → expired</text>
+  </g>
+
+  <text x="280" y="630" class="s">lib/* 只导入 lib/* · 运行时仅 node:* · 零 npm 依赖 · LF 换行</text>
+
+  <!-- 校园上游 -->
+  <rect x="770" y="80" width="206" height="560" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+  <text x="782" y="102" class="h" fill="#1a7f37">校园上游</text>
+  <text x="782" y="120" class="s">插件唯一会发请求的主机</text>
+  <text x="782" y="142" class="s m" font-size="11" fill="#1f2328">webvpn.ujn.edu.cn</text>
+  <text x="782" y="158" class="s m" font-size="11" fill="#1f2328">/https/…/api</text>
+
+  <text x="782" y="186" class="n m" font-size="11.5">GET /models</text>
+  <text x="782" y="203" class="s">模型列表 · 登录验证</text>
+  <text x="782" y="228" class="n m" font-size="11.5">POST /chat/completions</text>
+  <text x="782" y="245" class="s">对话 · SSE 流式直通</text>
+  <text x="782" y="270" class="n m" font-size="11.5">GET /v1/auths/</text>
+  <text x="782" y="287" class="s">身份探测（可能不存在）</text>
+  <line x1="782" y1="302" x2="964" y2="302" stroke="#d0d7de" stroke-width="1"/>
+  <text x="782" y="322" class="s m">redirect: 'manual'</text>
+  <text x="782" y="344" class="b">302 / 401 / 403 → 会话失效</text>
+  <text x="782" y="366" class="b">5xx + 登录页 HTML → 失效</text>
+  <text x="782" y="388" class="b">429 → 限流</text>
+  <text x="782" y="410" class="b">400 / 404 → 模型不可用</text>
+  <text x="782" y="438" class="b">不提供配额 / 用量数据</text>
+  <text x="782" y="460" class="b">模型 id 原样透传</text>
+  <text x="782" y="482" class="b">仅文本输入，图片被拒绝</text>
+  <text x="782" y="510" class="s">失效与否只看真实响应，</text>
+  <text x="782" y="528" class="s">不靠本地计时推断</text>
+  <text x="782" y="556" class="b">凭据只发往这个 origin</text>
+  <text x="782" y="574" class="b">换其他地址一律拒绝</text>
+  <text x="782" y="602" class="s">上游地址不写死在插件里：</text>
+  <text x="782" y="618" class="s">来自用户粘贴的请求 URL</text>
+
+  <!-- 连线 -->
+  <path d="M234 200 H278" stroke="#bf8700" stroke-width="1.4" fill="none" marker-end="url(#aAmber)"/>
+  <text x="256" y="193" class="num" fill="#9a6700">①</text>
+
+  <path d="M280 351 H236" stroke="#8250df" stroke-width="1.4" fill="none" marker-end="url(#aPurple)"/>
+  <text x="257" y="344" class="num" fill="#8250df">③</text>
+
+  <path d="M280 457 H236" stroke="#8250df" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#aPurple)"/>
+  <text x="257" y="450" class="s" text-anchor="middle" fill="#8250df">清理</text>
+
+  <path d="M716 330 H768" stroke="#1a7f37" stroke-width="1.4" fill="none" marker-start="url(#aGreen)" marker-end="url(#aGreen)"/>
+  <text x="742" y="323" class="num" fill="#1a7f37">②</text>
+
+  <path d="M716 376 H768" stroke="#1a7f37" stroke-width="1.4" fill="none" marker-start="url(#aGreen)" marker-end="url(#aGreen)"/>
+  <text x="742" y="369" class="num" fill="#1a7f37">④</text>
+
+  <path d="M716 457 H768" stroke="#1a7f37" stroke-width="1.4" fill="none" marker-start="url(#aGreen)" marker-end="url(#aGreen)"/>
+  <text x="742" y="450" class="num" fill="#1a7f37">⑤</text>
+
+  <path d="M716 563 H768" stroke="#1a7f37" stroke-width="1.4" fill="none" marker-start="url(#aGreen)" marker-end="url(#aGreen)"/>
+  <text x="742" y="556" class="num" fill="#1a7f37">⑥</text>
+
+  <path d="M404 268 V300" class="ln" marker-end="url(#aGray)"/>
+  <path d="M552 268 V300" class="ln" marker-end="url(#aGray)"/>
+  <path d="M700 268 V300" class="ln" marker-end="url(#aGray)"/>
+
+  <!-- 流程 -->
+  <rect x="24" y="656" width="952" height="152" rx="8" class="box"/>
+  <text x="36" y="678" class="h" fill="#1f2328">流程</text>
+  <text x="36" y="700" class="b">① 登录：Chrome 里完成统一身份认证 → 复制一条 /api/ 请求的 URL、Cookie、令牌 → 粘贴进三个输入框 → parsePaste（url.mjs + session.mjs）</text>
+  <text x="36" y="719" class="b">② 验证：buildSession → verifySession → GET /api/models；数据不全、已失效或连不上时说明原因，不创建账号</text>
+  <text x="36" y="738" class="b">③ 落盘：writeSession → 本机 sessions/&lt;id&gt;.json（0700/0600，原子写）；Magpie 账号里只存不透明 id</text>
+  <text x="36" y="757" class="b">④ 对话：loader.fetch → forward（URL 解析、请求头重建、body 白名单、不跟随重定向）→ POST /api/chat/completions → SSE 直通</text>
+  <text x="36" y="776" class="b">⑤ 模型：provider.models → listModels（10 分钟缓存，refresh 强制刷新）→ GET /api/models；失效抛 signIn: 'expired'，其他失败回退</text>
+  <text x="36" y="795" class="b">⑥ 卡片：auth.usage → usageFor → GET /v1/auths/ 探测身份；windows 恒为 []，不显示任何额度或用量数字</text>
+
+  <!-- 不变量与验证 -->
+  <rect x="24" y="820" width="952" height="100" rx="8" class="box"/>
+  <text x="36" y="842" class="h" fill="#1f2328">仓库不变量与验证</text>
+  <text x="36" y="862" class="b">分层：index.mjs → lib/* → lib/*（永不导入 index / scripts / test） · 运行时只导入 node:* · 零 npm 依赖 · LF 换行 · files 白名单闭合</text>
+  <text x="36" y="881" class="b">不做：监听端口 · 派生进程 · 浏览器自动化 · 读取浏览器数据 · 保存校园密码 · 记录凭据 · 调用校园侧登出</text>
+  <text x="36" y="900" class="b">验证：npm run check（scripts/check-guardrails.mjs，4 条静态守卫） · npm test（node --test，10 个测试文件） · npm pack --dry-run</text>
+</svg>
