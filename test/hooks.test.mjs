@@ -126,6 +126,21 @@ describe('2. the sign-in method', () => {
     assert.equal(typeof authorized.callback, 'function');
   });
 
+  it('asks the same three fields through ask() and opens the page only at the click', async () => {
+    const { plugin } = await makePlugin();
+    const method = signInMethod(plugin);
+    assert.equal(typeof method.ask, 'function');
+    const first = method.ask({});
+    assert.equal(first.key, 'requestUrl');
+    assert.equal(typeof first.message, 'string');
+    assert.equal(typeof first.messages.zh, 'string');
+    const second = method.ask({ requestUrl: 'x' });
+    assert.equal(second.key, 'cookie');
+    const third = method.ask({ requestUrl: 'x', cookie: 'y' });
+    assert.equal(third.key, 'token');
+    assert.equal(method.ask({ requestUrl: 'x', cookie: 'y', token: '' }), null);
+  });
+
   it('says in the fields where each value comes from', async () => {
     const { plugin } = await makePlugin();
     const [url, cookie, token] = signInMethod(plugin).prompts;

@@ -6,11 +6,27 @@ import { listModels } from './lib/models.mjs';
 import { usageFor } from './lib/usage.mjs';
 import { cleanupSessions, pluginInstalled } from './lib/cleanup.mjs';
 import { CATEGORY, expiredError } from './lib/errors.mjs';
+import { openInBrowser } from './lib/open-browser.mjs';
 
 const NPM = '@ai-sdk/openai-compatible';
 const MAX_CONCURRENCY = 2;
 /** Lower case only: Magpie drops a switch whose key is not [a-z0-9_-]{1,40}. */
 const OPTION_ALLOW_TOOLS = 'allow-tools';
+
+/** When the sign-in started: the entry page is opened once, when the first field is asked. */
+let signInOpenedAt = 0;
+const underTest = () =>
+  Boolean(process.env.NODE_TEST_CONTEXT) || (process.argv[1] || '').endsWith('.test.mjs');
+
+/** Open the fixed entry page in the user's default browser once per sign-in attempt. */
+function openEntryPage(url) {
+  if (underTest()) return false;
+  const now = Date.now();
+  if (signInOpenedAt > 0 && now - signInOpenedAt < 5000) return true;
+  if (!openInBrowser(url)) return false;
+  signInOpenedAt = now;
+  return true;
+}
 
 
 /** The three fields of the step-by-step sign-in: one per thing the user copies. */
@@ -318,12 +334,29 @@ export default async function UjnWebPlugin(input = {}, options = {}) {
           type: 'oauth',
           ...labelFields('Sign in with your campus account in Chrome', '用 Chrome 登录校园账号'),
           prompts: signInPrompts(opts),
+          // Magpie asks the prompts before it calls authorize and opens the url
+          // authorize returns — so the page is opened here, at the click, when
+          // the first field is asked; authorize then says it is already open.
+          ask(inputs = {}) {
+            const answered = inputs && typeof inputs === 'object' ? inputs : {};
+            if (Object.keys(answered).length === 0) openEntryPage(opts.entryURL);
+            const prompt = signInPrompts(opts).find((candidate) => !(candidate.key in answered));
+            if (!prompt) return null;
+            return {
+              type: prompt.type,
+              key: prompt.key,
+              message: prompt.message,
+              messages: prompt.messages,
+              placeholder: prompt.placeholder ?? '',
+            };
+          },
           async authorize(inputs = {}) {
+            const opened = signInOpenedAt > 0 && Date.now() - signInOpenedAt < 10 * 60 * 1000;
             return {
               url: opts.entryURL,
               instructions: '',
               method: 'auto',
-              opened: false,
+              opened,
               async callback(_code, { signal } = {}) {
                 const given = [inputs.requestUrl, inputs.cookie, inputs.token].filter(Boolean).join(' ');
                 return signIn(given, signal);

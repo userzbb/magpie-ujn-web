@@ -49,12 +49,18 @@ auth: {
     { type: 'password', key: 'cookie',     message, messages: { zh }, validate },               // ② Cookie 整段值
     { type: 'password', key: 'token',      optional: true, message, messages: { zh } },         // ③ 令牌，可留空
   ],
+  ask(inputs) {
+    // 宿主先逐个问 prompts、最后才调 authorize 并打开其 url；所以在点击登录、
+    // 问第一个字段时就调用系统默认浏览器打开 entryURL（每次登录只开一次）
+    if (Object.keys(inputs).length === 0) openEntryPage(ENTRY_URL);
+    return prompts.find((p) => !(p.key in inputs)) ?? null;
+  },
   async authorize(inputs = {}, { signal }) {
     return {
-      url: ENTRY_URL,             // 校园门户应用列表（固定地址），宿主自动打开
+      url: ENTRY_URL,             // 校园门户应用列表（固定地址）
       instructions: '',
       method: 'auto',             // 没有粘贴框；宿主直接调用 callback
-      opened: false,
+      opened: true,               // ask() 已用系统默认浏览器打开过，宿主不再重复打开
       async callback(_code, { signal }) {
         // {requestUrl, cookie, token} → 校验 → 真实请求验证 → 写会话文件；同一身份复用原会话 id
         return { type: 'success', key: sessionId, metadata: { baseURL, email: identity, hostQuery } };
@@ -70,6 +76,7 @@ auth: {
 - `callback` 返回值必须含 `key`（保存为 `type:'api'`）或 `refresh`（保存为 `type:'oauth'`）；两者皆无 → 宿主报 "gave nothing to keep"。
 - 三个 `prompts` 各带中英 `message`/`messages`；`requestUrl` 留空也通过（重新登录沿用已保存地址），非空时当场校验（校园 WebVPN 源、路径含 `/api/`、唯一 query 标记）；`cookie` 必须非空。Cookie 与令牌是 `password` 字段，宿主不把它们写进 metadata。
 - 重新登录（FR-020）：令牌栏留空时按最近使用顺序尝试本机已保存会话的令牌；URL 栏留空时用该会话已保存的 `baseURL`/`hostQuery`；identity 命中已保存会话则复用其 `id`（覆盖同一会话文件）。
+- 打开入口页：`ask()` 首次被调用（用户点登录）时经 `lib/open-browser.mjs` 用系统默认浏览器打开 `entryURL`（Windows `cmd /c start ""`、macOS `open`、Linux `xdg-open`；只接受纯 http(s) URL），每次登录只开一次；成功打开时 `authorize` 返回 `opened: true`，宿主不再重复打开。
 - 字段内容格式见 [session-store.md](./session-store.md)。
 
 ### 2.2 `loader(getAuth, provider)`
